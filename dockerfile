@@ -13,7 +13,10 @@ WORKDIR /app
 COPY requirements.txt /app/requirements.txt
 
 # Install python dependencies
-RUN pip install -r requirements.txt
+# pip de la imagen (23.x) falla con TLS detras del proxy de Docker Desktop:
+# se actualiza antes de instalar los pins del proyecto.
+RUN pip install --no-cache-dir --upgrade pip
+RUN pip install --no-cache-dir --retries 5 --timeout 60 -r requirements.txt
 
 # Copy the application to the working directory
 COPY . /app

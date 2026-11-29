@@ -1,27 +1,49 @@
+x-backend-env: &backend-env
+  SECRET_KEY: ${SECRET_KEY:-dev-insecure-secret-key-change-me}
+  VALID_API_KEYS: ${VALID_API_KEYS:-dev-api-key-local}
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,0.0.0.0,[::1],backend}
+  CORS_ORIGIN_WHITELIST: ${CORS_ORIGIN_WHITELIST:-http://localhost:3000,http://127.0.0.1:3000}
+  CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:8003}
+  DATABASE_NAME: ${DATABASE_NAME:-django_db}
+  DATABASE_USER: ${DATABASE_USER:-django}
+  DATABASE_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+  DATABASE_HOST: ${DATABASE_HOST:-blog_w_authentication_django_db}
+  DATABASE_PORT: ${DATABASE_PORT:-5432}
+  REDIS_URL: ${REDIS_URL:-redis://blog_w_authentication_django_redis:6379/0}
+  REDIS_HOST: ${REDIS_HOST:-blog_w_authentication_django_redis}
+  USE_S3: ${USE_S3:-False}
+
 services:
   # Django App
   blog_w_authentication_backend:
    container_name: django_blog_w_authentication
    build: .
    command: uvicorn core.asgi:application --host 0.0.0.0 --port 8003 --reload
+   environment: *backend-env
    volumes:
      - .:/app
    ports:
      - 8003:8003
+   networks:
+     default:
+       # Django rechaza hosts con guiones bajos (RFC 1034/1035),
+       # asi que el frontend lo llama por este alias.
+       aliases:
+         - backend
    depends_on:
      - blog_w_authentication_django_redis
      - blog_w_authentication_django_db
-    
+
   # Redis
   blog_w_authentication_django_redis:
    image: redis
    container_name: blog_w_authentication_django_redis
    ports:
     - 6381:6379
-  
+
   # Database
   blog_w_authentication_django_db:
-    image: postgres
+    image: postgres:16-alpine
     container_name: postgresql_blog_w_authentication
     restart: always
     environment:
@@ -31,13 +53,32 @@ services:
     ports:
       - 5434:5432
     volumes:
-      - .dbdata:/var/lib/postgresql
-  
+      - .dbdata:/var/lib/postgresql/data
+
+  # Frontend Next.js
+  frontend:
+    image: node:20-bookworm-slim
+    container_name: blog_frontend
+    working_dir: /app
+    command: npm run dev
+    environment:
+      # server-side: el backend se resuelve por su alias de red (sin guiones bajos)
+      API_URL: http://backend:8003
+      BACKEND_API_KEY: ${BACKEND_API_KEY:-dev-api-key-local}
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./frontend:/app
+    ports:
+      - 3000:3000
+    depends_on:
+      - blog_w_authentication_backend
+
   # Celery
   celery_worker:
     container_name: blog_celery_worker
     build: .
     command: celery -A core worker --loglevel=info
+    environment: *backend-env
     volumes:
       - .:/app
     ports:
@@ -45,12 +86,13 @@ services:
     depends_on:
      - blog_w_authentication_django_redis
      - blog_w_authentication_django_db
-  
+
   # celery beat
   celery_beat:
     container_name: blog_celery_beat
     build: .
     command: celery -A core beat -l INFO --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    environment: *backend-env
     volumes:
       - .:/app
     ports:
@@ -58,8 +100,3 @@ services:
     depends_on:
      - blog_w_authentication_django_redis
      - blog_w_authentication_django_db
-    
-
-   
-    
-    

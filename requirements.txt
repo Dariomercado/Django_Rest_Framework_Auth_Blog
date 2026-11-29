@@ -20,7 +20,7 @@ channels-redis==4.2.0
 
 whitenoise==6.8.2
 
-psycopg2==2.9.4
+psycopg2-binary==2.9.4
 
 celery==5.4.0
 django-celery-results==2.5.1
