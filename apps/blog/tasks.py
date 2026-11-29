@@ -17,7 +17,7 @@ def increment_post_impressions(post_id):
     Incrementa las impresiones del post asociado
     """
     try:
-        analytics, created = PostAnalytics.objects.get_or_create(post__id=post_id)
+        analytics, created = PostAnalytics.objects.get_or_create(post_id=post_id)
         analytics.increment_impression()
     except Exception as e:
         logger.info(f"Error incrementing impressions for Post ID {post_id}: {str(e)}")
