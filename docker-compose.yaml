@@ -1,25 +1,25 @@
 services:
-#django APP
+  # Django App
   blog_w_authentication_backend:
-    container_name: django_blog_w_authentication
-    build: .
-    command: uvicorn core.asgi:application --host 0.0.0.0 --port 8003 --reload
-    volumes:
-      - .:/app
-    ports:
-      - 8003:8003
-    depends_on:
-      - blog_w_authentication_django_redis
-      - blog_w_authentication_django_db
-
-#Redis
+   container_name: django_blog_w_authentication
+   build: .
+   command: uvicorn core.asgi:application --host 0.0.0.0 --port 8003 --reload
+   volumes:
+     - .:/app
+   ports:
+     - 8003:8003
+   depends_on:
+     - blog_w_authentication_django_redis
+     - blog_w_authentication_django_db
+    
+  # Redis
   blog_w_authentication_django_redis:
-    image: redis
-    container_name: blog_w_authentication_django_redis
-    ports:
-      - "6381:6379"
-
-#Database
+   image: redis
+   container_name: blog_w_authentication_django_redis
+   ports:
+    - 6381:6379
+  
+  # Database
   blog_w_authentication_django_db:
     image: postgres
     container_name: postgresql_blog_w_authentication
@@ -29,12 +29,11 @@ services:
       POSTGRES_USER: django
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5434:5432"
+      - 5434:5432
     volumes:
       - .dbdata:/var/lib/postgresql
-
-
-#celery
+  
+  # Celery
   celery_worker:
     container_name: blog_celery_worker
     build: .
@@ -44,10 +43,10 @@ services:
     ports:
       - 8004:8004
     depends_on:
-      - blog_w_authentication_django_redis
-      - blog_w_authentication_django_db
-
-#celery beat
+     - blog_w_authentication_django_redis
+     - blog_w_authentication_django_db
+  
+  # celery beat
   celery_beat:
     container_name: blog_celery_beat
     build: .
@@ -57,5 +56,10 @@ services:
     ports:
       - 8005:8005
     depends_on:
-      - blog_w_authentication_django_redis
-      - blog_w_authentication_django_db
+     - blog_w_authentication_django_redis
+     - blog_w_authentication_django_db
+    
+
+   
+    
+    
