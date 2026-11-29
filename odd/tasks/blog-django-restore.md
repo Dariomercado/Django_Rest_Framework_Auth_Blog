@@ -26,17 +26,36 @@ Código real: monorepo Windows `C:\Users\DARIO-PC\Desktop\practicas\DRF_NEXTJS_B
 
 | ID | Tarea | Specs | Ruta | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | Importar el backend real del monorepo Windows al repo Linux | S4 | inline | `a5c27d1` |
-| T2 | Auditar el código real: bloqueadores de arranque y bugs de runtime | S1 | inline + verifier | `a5c27d1` |
-| T3 | Crear entorno local y storage local para dev (sin AWS) | S2 | inline | `a5c27d1` |
-| T4 | Infra local: Postgres nueva + Redis | S2 | inline | `a5c27d1` |
-| T5 | `migrate` desde cero con el código real | S2 | inline | `a5c27d1` |
-| T6 | Importar contenido legacy (posts, usuarios, media, categorías) | S5 | inline | `db64b30` |
-| T7 | Verificación end-to-end: check, runserver, admin y endpoints | S2 | inline | `ab6c32a` |
+| T1 | Importar el backend real del monorepo Windows al repo Linux | S4 | inline | `8f8cdc1` |
+| T2 | Auditar el código real: bloqueadores de arranque y bugs de runtime | S1 | inline + verifier | `8f8cdc1` |
+| T3 | Storage local conmutable sin AWS | S2 | inline | `e913ccc` |
+| T4 | Infra local: Postgres nueva + Redis | S2 | inline | `4e12f37` |
+| T5 | `migrate` desde cero con el código real | S2 | inline | `8f8cdc1` |
+| T6 | Importar contenido legacy (posts, usuarios, media, categorías) | S5 | inline | `bd2c93e` |
+| T7 | Verificación end-to-end: check, runserver, admin y endpoints | S2 | inline | ver evidencia |
 | T8 | Producción (deploy) | S3 | dropped | — |
-| T9 | Importar el frontend Next.js del monorepo y instalar dependencias | S6 | inline | |
-| T10 | Configurar la URL y API key del backend sin archivo `.env` | S6 | inline | |
-| T11 | Verificar el sitio en localhost:3000 con datos reales | S6 | inline | |
+| T9 | Importar el frontend Next.js del monorepo y instalar dependencias | S6 | inline | `d3348d8` |
+| T10 | Configurar la URL y API key del backend sin archivo de variables | S6 | inline | `4e12f37` |
+| T11 | Verificar el sitio en localhost:3000 con datos reales | S6 | inline | ver evidencia |
+
+## Reescritura en slices
+
+La rama se reescribió para que el trabajo propio quedara revisable: los dos imports van primero y los cambios funcionales al final, en commits chicos. El árbol es idéntico antes y después (`git diff backup/pre-rewrite HEAD` vacío).
+
+| Commit | Contenido | Líneas |
+| --- | --- | --- |
+| `8f8cdc1` | import del backend del curso (+ LF, migraciones viejas, .gitignore anclado) | 4482 |
+| `d3348d8` | import del frontend Next.js (+ .npmrc, dev.sh, .gitignore Node) | grande |
+| `e913ccc` | storage local conmutable (USE_S3, media_public_url, urls, DATABASE_PORT) | ~120 |
+| `4e12f37` | build reproducible (dockerfile, requirements, compose, .dockerignore, env.sample) | ~130 |
+| `be0f817` | fix del lookup en la tarea de analytics | 1 |
+| `bd2c93e` | script de importación legacy | 200 |
+| `2266d86` | documentación ODD | — |
+
+Estado de la revisión nativa (decisión del proveedor, no mía):
+
+- Rango completo `8a6bcc5..HEAD`: `lens_context_budget_exceeded`. No es revisable aunque se use un solo lente, porque el límite es por tamaño de evidencia del candidato.
+- Rango propio `d3348d8..HEAD` (474 líneas, 13 archivos): `reviewDue: false`, `nativeRisk: medium`, `under_budget`. **No corresponde revisión nativa.**
 
 ## Resultado verificado
 
