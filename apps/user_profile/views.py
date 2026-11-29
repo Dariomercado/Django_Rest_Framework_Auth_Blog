@@ -14,7 +14,7 @@ from .models import UserProfile
 from apps.media.models import Media
 from apps.authentication.serializers import UserPublicSerializer
 from .serializers import UserProfileSerializer
-from utils.s3_utils import rsa_signer
+from apps.media.utils import media_public_url
 from utils.string_utils import sanitize_string, sanitize_html, sanitize_url
 
 User = get_user_model()
@@ -70,16 +70,10 @@ class GetMyProfilePictureView(StandardAPIView):
                 "No profile picture found.", status=status.HTTP_404_NOT_FOUND
             )
         
-        # Generate a signed URL for secure access if necessary
-        if hasattr(profile.profile_picture, "key"):
-            key_id = settings.AWS_CLOUDFRONT_KEY_ID
-            signer = CloudFrontSigner(key_id, rsa_signer)
-            expire_date = timezone.now() + timedelta(seconds=60)
-            obj_url = f"https://{settings.AWS_CLOUDFRONT_DOMAIN}/{profile.profile_picture.key}"
-            signed_url = signer.generate_presigned_url(
-                obj_url, date_less_than=expire_date
-            )
-            return self.response(signed_url)
+        # Genera la URL de la imagen segun el almacenamiento activo
+        url = media_public_url(profile.profile_picture.key)
+        if url:
+            return self.response(url)
         return self.error('Error fetching image from aws')
 
 
@@ -97,16 +91,10 @@ class GetMyBannerPictureView(StandardAPIView):
                 "No banner picture found.", status=status.HTTP_404_NOT_FOUND
             )
         
-        # Generate a signed URL for secure access if necessary
-        if hasattr(profile.banner_picture, "key"):
-            key_id = settings.AWS_CLOUDFRONT_KEY_ID
-            signer = CloudFrontSigner(key_id, rsa_signer)
-            expire_date = timezone.now() + timedelta(seconds=60)
-            obj_url = f"https://{settings.AWS_CLOUDFRONT_DOMAIN}/{profile.banner_picture.key}"
-            signed_url = signer.generate_presigned_url(
-                obj_url, date_less_than=expire_date
-            )
-            return self.response(signed_url)
+        # Genera la URL de la imagen segun el almacenamiento activo
+        url = media_public_url(profile.banner_picture.key)
+        if url:
+            return self.response(url)
         return self.error('Error fetching image from aws')
 
 

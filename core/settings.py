@@ -119,7 +119,7 @@ DATABASES = {
         'USER': env("DATABASE_USER"),
         'PASSWORD': env("DATABASE_PASSWORD"),
         'HOST': env("DATABASE_HOST"),
-        'PORT': 5432
+        'PORT': env.int("DATABASE_PORT", default=5432)
     }
 }
 
@@ -278,16 +278,20 @@ CELERY_BEAT_SCHEDULE = {}
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # Configuracion de Cloudfront
-AWS_CLOUDFRONT_DOMAIN=env("AWS_CLOUDFRONT_DOMAIN")
-AWS_CLOUDFRONT_KEY_ID =env.str("AWS_CLOUDFRONT_KEY_ID").strip()
-AWS_CLOUDFRONT_KEY =env.str("AWS_CLOUDFRONT_KEY", multiline=True).encode("ascii").strip()
+AWS_CLOUDFRONT_DOMAIN = env("AWS_CLOUDFRONT_DOMAIN", default="")
+AWS_CLOUDFRONT_KEY_ID = env.str("AWS_CLOUDFRONT_KEY_ID", default="").strip()
+AWS_CLOUDFRONT_KEY = (
+    env.str("AWS_CLOUDFRONT_KEY", multiline=True, default="").encode("ascii").strip()
+)
 
 # Configuraciones de AWS
-AWS_ACCESS_KEY_ID=env("AWS_ACCESS_KEY_ID")
-AWS_SECRET_ACCESS_KEY=env("AWS_SECRET_ACCESS_KEY")
-AWS_STORAGE_BUCKET_NAME=env("AWS_STORAGE_BUCKET_NAME")
-AWS_S3_REGION_NAME=env("AWS_S3_REGION_NAME")
-AWS_S3_CUSTOM_DOMAIN=f"{AWS_STORAGE_BUCKET_NAME}.s3.{AWS_S3_REGION_NAME}.amazonaws.com"
+AWS_ACCESS_KEY_ID = env("AWS_ACCESS_KEY_ID", default="")
+AWS_SECRET_ACCESS_KEY = env("AWS_SECRET_ACCESS_KEY", default="")
+AWS_STORAGE_BUCKET_NAME = env("AWS_STORAGE_BUCKET_NAME", default="")
+AWS_S3_REGION_NAME = env("AWS_S3_REGION_NAME", default="")
+AWS_S3_CUSTOM_DOMAIN = (
+    f"{AWS_STORAGE_BUCKET_NAME}.s3.{AWS_S3_REGION_NAME}.amazonaws.com"
+)
 
 # Configuración de seguridad y permisos
 AWS_QUERYSTRING_AUTH = False # Deshabilita las firmas en las URLs (archivos públicos)
@@ -300,15 +304,27 @@ AWS_S3_OBJECT_PARAMETERS = {
     "CacheControl": "max-age=86400" # Habilita el almacenamiento en caché por un día
 }
 
-# Configuración de archivos estáticos
-STATIC_LOCATION = "static"
-STATIC_URL = f"{AWS_S3_CUSTOM_DOMAIN}/{STATIC_LOCATION}/"
-STATICFILES_STORAGE = "core.storage_backends.StaticStorage"
+# Almacenamiento: S3/CloudFront en producción, disco local en desarrollo.
+# USE_S3=False permite levantar el proyecto sin credenciales de AWS.
+USE_S3 = env.bool("USE_S3", default=False)
 
-# Configuración de archivos de medios
+STATIC_LOCATION = "static"
 MEDIA_LOCATION = "media"
-MEDIA_URL = f"https://{AWS_CLOUDFRONT_DOMAIN}/{MEDIA_LOCATION}/"
-DEFAULT_FILE_STORAGE = "core.storage_backends.PublicMediaStorage"
+
+# La raíz local se usa siempre para collectstatic y para servir medios en DEBUG
+STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_ROOT = BASE_DIR / "media"
+
+if USE_S3:
+    STATIC_URL = f"{AWS_S3_CUSTOM_DOMAIN}/{STATIC_LOCATION}/"
+    STATICFILES_STORAGE = "core.storage_backends.StaticStorage"
+    MEDIA_URL = f"https://{AWS_CLOUDFRONT_DOMAIN}/{MEDIA_LOCATION}/"
+    DEFAULT_FILE_STORAGE = "core.storage_backends.PublicMediaStorage"
+else:
+    STATIC_URL = "/static/"
+    STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
+    MEDIA_URL = "/media/"
+    DEFAULT_FILE_STORAGE = "django.core.files.storage.FileSystemStorage"
 
 
 if not DEBUG:
