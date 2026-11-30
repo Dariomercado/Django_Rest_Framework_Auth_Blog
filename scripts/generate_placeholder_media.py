@@ -46,6 +46,15 @@ from core.storage_backends import PublicMediaStorage  # noqa: E402
 # su propio `location`). Sin esto quedan objetos en `media/media/...`.
 KEY_PREFIX = "media/"
 
+# Claves que el código crea al vuelo y por eso no aparecen en las filas de
+# `Media` existentes: son los valores por defecto de `UserProfile`
+# (apps/user_profile/models.py). Un usuario nuevo sin foto propia las usa, así
+# que también tienen que existir en el bucket.
+EXTRA_KEYS = (
+    "media/profiles/default/user_default_profile.png",
+    "media/profiles/default/user_default_bg.jpg",
+)
+
 # formato según la extensión de la clave: el navegador la usa para interpretar
 # la respuesta y django-storages deduce el Content-Type del nombre.
 FORMATS = {
@@ -165,7 +174,9 @@ def main():
     parser.add_argument("--force", action="store_true", help="reemplaza objetos existentes")
     args = parser.parse_args()
 
-    keys = sorted({media.key for media in Media.objects.all() if media.key})
+    keys = sorted(
+        {media.key for media in Media.objects.all() if media.key} | set(EXTRA_KEYS)
+    )
     storage = PublicMediaStorage()
 
     created = skipped = 0
