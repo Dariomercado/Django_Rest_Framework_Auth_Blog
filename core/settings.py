@@ -2,7 +2,15 @@ import os
 import environ
 from datetime import timedelta
 
+from django.core.exceptions import ImproperlyConfigured
+
 from pathlib import Path
+
+from core.storage_urls import (
+    public_base_host,
+    public_base_url,
+    validate_provider_config,
+)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -277,27 +285,54 @@ CELERY_BEAT_SCHEDULE = {}
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
-# Configuracion de Cloudfront
-AWS_CLOUDFRONT_DOMAIN = env("AWS_CLOUDFRONT_DOMAIN", default="")
-AWS_CLOUDFRONT_KEY_ID = env.str("AWS_CLOUDFRONT_KEY_ID", default="").strip()
-AWS_CLOUDFRONT_KEY = (
-    env.str("AWS_CLOUDFRONT_KEY", multiline=True, default="").encode("ascii").strip()
-)
+# Configuracion del CDN (CloudFront, dominio publico de R2, MinIO...)
+AWS_CLOUDFRONT_DOMAIN = env.str("AWS_CLOUDFRONT_DOMAIN", default="").strip()
 
 # Configuraciones de AWS
 AWS_ACCESS_KEY_ID = env("AWS_ACCESS_KEY_ID", default="")
 AWS_SECRET_ACCESS_KEY = env("AWS_SECRET_ACCESS_KEY", default="")
 AWS_STORAGE_BUCKET_NAME = env("AWS_STORAGE_BUCKET_NAME", default="")
 AWS_S3_REGION_NAME = env("AWS_S3_REGION_NAME", default="")
-AWS_S3_CUSTOM_DOMAIN = (
-    f"{AWS_STORAGE_BUCKET_NAME}.s3.{AWS_S3_REGION_NAME}.amazonaws.com"
+
+# Proveedor compatible con S3 (R2, B2, MinIO...). Vacio = AWS.
+# Ej.: AWS_S3_ENDPOINT_URL=https://<account>.r2.cloudflarestorage.com
+AWS_S3_ENDPOINT_URL = env.str("AWS_S3_ENDPOINT_URL", default="").strip() or None
+AWS_S3_ADDRESSING_STYLE = env.str("AWS_S3_ADDRESSING_STYLE", default="").strip() or None
+AWS_S3_SIGNATURE_VERSION = env.str("AWS_S3_SIGNATURE_VERSION", default="").strip() or None
+
+AWS_S3_CUSTOM_DOMAIN = env.str(
+    "AWS_S3_CUSTOM_DOMAIN",
+    default=(
+        f"{AWS_STORAGE_BUCKET_NAME}.s3.{AWS_S3_REGION_NAME}.amazonaws.com"
+        if AWS_STORAGE_BUCKET_NAME
+        else ""
+    ),
 )
+
+# URL base publica de los archivos, sin barra final. Si queda vacia se usa el
+# CDN o el host del bucket que corresponda.
+#   AWS + CloudFront: https://d111111abcdef8.cloudfront.net
+#   R2:               https://pub-abc123.r2.dev
+#   MinIO local:      http://localhost:9000/blog-media
+MEDIA_PUBLIC_BASE_URL = env.str("MEDIA_PUBLIC_BASE_URL", default="").strip().rstrip("/")
+STATIC_PUBLIC_BASE_URL = env.str("STATIC_PUBLIC_BASE_URL", default="").strip().rstrip("/")
 
 # Configuración de seguridad y permisos
 AWS_QUERYSTRING_AUTH = False # Deshabilita las firmas en las URLs (archivos públicos)
 AWS_FILE_OVERWRITE = False # Evita sobrescribir archivos con el mismo nombre
-AWS_DEFAULT_ACL = None # Define el control de acceso predeterminado como público
+# None = no enviar ACL por objeto. Los buckets privados con CloudFront + OAC y
+# los proveedores como R2 lo rechazan; "public-read" sólo si el bucket lo exige.
+AWS_DEFAULT_ACL = env.str("AWS_DEFAULT_ACL", default="").strip() or None
 AWS_QUERYSTRING_EXPIRE = 5 # Tiempo de expiración de las URLs firmadas
+# False para endpoints servidos por HTTP plano (MinIO local).
+# django-storages >= 1.14 no lee AWS_S3_SECURE_URLS: usa AWS_S3_URL_PROTOCOL
+# para `.url()` y AWS_S3_USE_SSL para el cliente, asi que se derivan de aca
+# para dejar una sola perilla booleana.
+AWS_S3_SECURE_URLS = env.bool("AWS_S3_SECURE_URLS", default=True)
+AWS_S3_URL_PROTOCOL = env.str(
+    "AWS_S3_URL_PROTOCOL", default="https:" if AWS_S3_SECURE_URLS else "http:"
+)
+AWS_S3_USE_SSL = env.bool("AWS_S3_USE_SSL", default=AWS_S3_SECURE_URLS)
 
 # Parámetros adicionales para los objetos de S3
 AWS_S3_OBJECT_PARAMETERS = {
@@ -316,15 +351,35 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_ROOT = BASE_DIR / "media"
 
 if USE_S3:
-    STATIC_URL = f"{AWS_S3_CUSTOM_DOMAIN}/{STATIC_LOCATION}/"
+    STATIC_URL = public_base_url(
+        STATIC_PUBLIC_BASE_URL, AWS_CLOUDFRONT_DOMAIN, AWS_S3_CUSTOM_DOMAIN, STATIC_LOCATION
+    )
     STATICFILES_STORAGE = "core.storage_backends.StaticStorage"
-    MEDIA_URL = f"https://{AWS_CLOUDFRONT_DOMAIN}/{MEDIA_LOCATION}/"
+    MEDIA_URL = public_base_url(
+        MEDIA_PUBLIC_BASE_URL, AWS_CLOUDFRONT_DOMAIN, AWS_S3_CUSTOM_DOMAIN, MEDIA_LOCATION
+    )
     DEFAULT_FILE_STORAGE = "core.storage_backends.PublicMediaStorage"
 else:
     STATIC_URL = "/static/"
     STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
     MEDIA_URL = "/media/"
     DEFAULT_FILE_STORAGE = "django.core.files.storage.FileSystemStorage"
+
+# Host que django-storages usa para `.url()` de los storage: sale de la base
+# pública ya compuesta, así un proveedor con endpoint propio (R2, MinIO) no
+# filtra el host AWS con forma `bucket.s3.<region>.amazonaws.com`.
+STATIC_CUSTOM_DOMAIN = public_base_host(STATIC_URL, STATIC_LOCATION)
+MEDIA_CUSTOM_DOMAIN = public_base_host(MEDIA_URL, MEDIA_LOCATION)
+
+_provider_problem = validate_provider_config(
+    USE_S3,
+    AWS_STORAGE_BUCKET_NAME,
+    AWS_S3_REGION_NAME,
+    MEDIA_PUBLIC_BASE_URL,
+    AWS_CLOUDFRONT_DOMAIN,
+)
+if _provider_problem:
+    raise ImproperlyConfigured(_provider_problem)
 
 
 if not DEBUG:
