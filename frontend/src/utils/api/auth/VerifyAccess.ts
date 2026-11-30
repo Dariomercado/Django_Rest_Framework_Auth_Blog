@@ -5,7 +5,7 @@ export default async function verifyAccess(context: GetServerSidePropsContext) {
   const cookies = parseCookies(context.req.headers.cookie || '');
   const accessToken = cookies.access;
 
-  if (accessToken === '') {
+  if (!accessToken) {
     return {
       verified: false,
     };

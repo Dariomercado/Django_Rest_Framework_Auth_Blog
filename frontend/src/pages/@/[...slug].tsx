@@ -19,18 +19,23 @@ import { useSelector } from 'react-redux';
 export const getServerSideProps: GetServerSideProps = async (
   context: GetServerSidePropsContext,
 ) => {
-  const { slug } = context.params as { slug: string };
+  // En una ruta catch-all el parametro llega como array: tomamos el primer segmento.
+  const { slug } = context.params as { slug: string | string[] };
+  const username = Array.isArray(slug) ? slug[0] : slug;
 
   let user: IUser | null = null;
   let profile: IProfile | null = null;
 
   try {
-    const apiRes = await fetch(`${process.env.API_URL}/api/profile/get/?username=${slug}`, {
-      headers: {
-        Accept: 'application/json',
-        'API-Key': `${process.env.BACKEND_API_KEY}`,
+    const apiRes = await fetch(
+      `${process.env.API_URL}/api/profile/get/?username=${encodeURIComponent(username)}`,
+      {
+        headers: {
+          Accept: 'application/json',
+          'API-Key': `${process.env.BACKEND_API_KEY}`,
+        },
       },
-    });
+    );
     const data = await apiRes.json();
     if (apiRes.status === 200) {
       user = data.results.user;

@@ -30,10 +30,11 @@ export const getServerSideProps: GetServerSideProps = async (
 ) => {
   const { verified } = await verifyAccess(context);
 
+  // Sin sesion valida el motivo tiene que ser visible: vamos al login, no a la home.
   if (!verified) {
     return {
       redirect: {
-        destination: '/',
+        destination: '/login',
         permanent: false,
       },
     };
