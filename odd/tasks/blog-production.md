@@ -1,0 +1,60 @@
+# Poner el blog en producción (portfolio)
+
+Repo: `~/projects/blog-django`. Backend Django 4.2 en la raíz, frontend Next 15 en `frontend/`.
+Local: `docker compose up -d`. Media en S3 + CloudFront (no cambia).
+
+## Specs
+
+- **S1** — El sitio tiene que quedar público en producción: "antes de subirlo vamos a ponerlo en produccion asi en el portfolio ademas de poder ver el codigo pueden ver el sitio".
+- **S2** — Arquitectura elegida: frontend Next en Vercel (Hobby), backend Django + Celery en una máquina Fly.io, Postgres en Neon (free), Redis en Upstash (free). Costo objetivo: $0/mes.
+- **S3** — Dominio: "Subdominio gratuito del proveedor" — `*.vercel.app` para el frontend y `*.fly.dev` para la API. Sin dominio propio ni TLS propio.
+- **S4** — Email: "estoy entre resend o brevo, da igual si ambos son gratis cualquiera de los dos esta bien, en otro proyecto que habiamos hecho que era "curso-de-bordados" ahi habiamos configurado brevo" → SMTP de Brevo; el OTP tiene que llegar a una casilla real (hoy `EMAIL_BACKEND` es console).
+- **S5** — Antes de exponer el sitio hay que cerrar la deuda de seguridad y de contenido: los endpoints de subida no exigen autenticación (`R1-001`) y los autores de los 30 posts demo son usuarios del curso (`test123`, `test_editor`, `BoingaBoinga`, `pizzaEyurvay`, `dadi`), con el *username* a la vista en las cards.
+- **S6** — "dejar el proyecto bien": copys del template que delatan que es de prueba (hero "Data to enrich your business") y el redirect de `profile/security`.
+
+## Fuera de alcance
+
+- Dominio propio y certificados propios.
+- Mover la media fuera de S3 + CloudFront.
+- Rehacer la autenticación: sigue passwordless con TOTP por email.
+
+## Evidencia (exploración)
+
+- `core/settings.py:30` — `DEBUG = True` hardcodeado. `ALLOWED_HOSTS`, `CORS_ORIGIN_WHITELIST` y `CSRF_TRUSTED_ORIGINS` ya se leen de env con `env.list`.
+- `core/settings.py:286` — `EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"`: en producción el OTP nunca llega al usuario.
+- `whitenoise==6.8.2` ya está en `requirements.txt`, pero sin S3 `STATICFILES_STORAGE` cae en `StaticFilesStorage` y no hay `collectstatic` servido.
+- `dockerfile` termina en `CMD python manage.py runserver 0.0.0.0:8000`; no hay gunicorn en requirements (sí `uvicorn` y `channels`, o sea ASGI).
+- `apps/user_profile/views.py:100` `UploadProfilePictureView` y `:127` `UploadBannerPictureView` son los endpoints de `R1-001`.
+- El frontend llama a la API con `process.env.API_URL` desde las rutas Next (`frontend/src/pages/api/**`), que hacen de proxy server-side.
+- `docker-compose.yaml` levanta `blog_w_authentication_backend`, `blog_w_authentication_django_redis`, `blog_w_authentication_django_db`, `frontend`, `celery_worker` y `celery_beat`.
+
+## Tasks
+
+| ID | Tarea | Specs | Ruta |
+| --- | --- | --- | --- |
+| T1 | Exigir autenticación en los endpoints de subida de perfil | S5 | **hecho · `4d47355`** |
+| T2 | Autores creíbles y nombre completo en las cards | S5 | inline |
+| T3 | Copys del hero y redirect de `profile/security` | S6 | inline |
+| T4 | Settings de producción conmutables por entorno | S1 | inline |
+| T5 | Arranque de producción: ASGI, migrate, celery, healthz, `fly.toml` | S1, S2 | inline |
+| T6 | Build de producción del frontend contra la API pública | S1, S2 | inline |
+| T7 | Cuentas y secretos: Neon, Upstash, Brevo, Fly y Vercel | S2, S3, S4 | human + parent |
+| T8 | Migraciones, datos y superusuario en producción | S1 | parent |
+| T9 | Verificación end-to-end en el dominio público | S1-S6 | parent + verify |
+
+## Log
+
+- **L1** — Pedido del usuario (verbatim): "continuamos, dime en que nos quedamos y que queda por hacer para dejar el proyecto bien y ya poder subirlo al portfolio. antes de subirlo vamos a ponerlo en produccion asi en el portfolio ademas de poder ver el codigo pueden ver el sitio"
+- **L2** — Decisiones del usuario: hosting → Vercel + Fly.io + Neon + Upstash con costo objetivo $0/mes; dominio → "Subdominio gratuito del proveedor"; email → Brevo (ya configurado antes en `curso-de-bordados`).
+- **L3** — Deuda heredada de `blog-demo-ready`: la revisión nativa del slice `dcf3b83..HEAD` quedó sin veredicto porque el revisor de la lente `risk` devolvía JSON truncado.
+- **L4** — T1 cerrado (2026-12-01, commit `4d47355`). La etiqueta `R1-001` se había perdido con el artefacto de revisión, así que la exposición se re-derivó con evidencia:
+  - Los dos endpoints de perfil **sí** exigían `HasValidAPIKey` + `IsAuthenticated` (401 anónimo verificado). Lo que estaba abierto era otra cosa: `frontend/src/pages/api/aws/getSignedURL.ts` firmaba un `PUT` **sin sesión**, o sea cualquiera podía escribir objetos arbitrarios en el bucket; y el backend aceptaba cualquier `key` del cliente, así que un usuario podía publicar en su perfil o en su miniatura cualquier objeto del bucket, incluido `qrcode/*` (el QR del secreto TOTP).
+  - Fix: el prefirmador exige la cookie `access`, resuelve el username contra el backend y solo firma claves dentro de `media/users/pictures/<username>/`, `media/users/banners/<username>/` y `media/blog/posts/<username>/`. El backend aplica la misma regla en `apps/media/keys.py` (nuevo) para perfil, banner, creación y edición de posts, y rechaza metadatos de más de 256 caracteres antes de tocar la base.
+  - Evidencia: 7 tests nuevos (`apps/user_profile/tests.py`, `apps/blog/tests.py`), RED observado antes del fix (200/201 donde corresponde 400). Suite completa: 52 tests, **12 fallos idénticos a `HEAD`** (10 errores por tests que crean `Post` sin `user` y 2 por `USE_S3=True` en el contenedor) → sin regresiones, deuda previa.
+  - Revisión nativa: linaje `review-906ed55abb41e04d`, **aprobada**, autoridad consumida. 8 hallazgos informativos (no bloqueantes): guard de username con `/` o `..` (R1-001), falta test del path de edición de post (R3-003), `UserProfile.objects.get` sin manejo de ausencia (R3-004, previo) y el round-trip extra al backend por subida (R3-005, por diseño).
+
+## Deuda detectada para los próximos slices
+
+- **`frontend/src/redux/store.ts:13` no pasa `tsc --noEmit`** (Reducer con estado `State | undefined`). Va a romper `next build`, así que entra en T6.
+- Autores demo: hay que renombrar los 6 usuarios del curso y mostrar nombre completo en las cards (T2).
+- El prefirmador acepta `bucket` del cliente cuando `AWS_S3_BUCKET_NAME` no está definido (R1-003, previo): en producción la variable va siempre definida.
