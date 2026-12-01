@@ -35,9 +35,9 @@ Local: `docker compose up -d`. Media en S3 + CloudFront (no cambia).
 | T1 | Exigir autenticación en los endpoints de subida de perfil | S5 | **hecho · `4d47355`** |
 | T2 | Autores creíbles y nombre completo en las cards | S5 | **hecho · `ad55bb5`** |
 | T3 | Copys del hero y redirect de `profile/security` | S6 | **hecho · `4ee0a70`** |
-| T4 | Settings de producción conmutables por entorno | S1 | inline |
-| T5 | Arranque de producción: ASGI, migrate, celery, healthz, `fly.toml` | S1, S2 | inline |
-| T6 | Build de producción del frontend contra la API pública | S1, S2 | inline |
+| T4 | Settings de producción conmutables por entorno | S1 | **hecho · `af52eea`** |
+| T5 | Arranque de producción: ASGI, migrate, celery, healthz, `fly.toml` | S1, S2 | **hecho · `6b525b6`** |
+| T6 | Build de producción del frontend contra la API pública | S1, S2 | **hecho · `1a66871`** |
 | T7 | Cuentas y secretos: Neon, Upstash, Brevo, Fly y Vercel | S2, S3, S4 | human + parent |
 | T8 | Migraciones, datos y superusuario en producción | S1 | parent |
 | T9 | Verificación end-to-end en el dominio público | S1-S6 | parent + verify |
@@ -66,3 +66,11 @@ Local: `docker compose up -d`. Media en S3 + CloudFront (no cambia).
   - **T3** (`4ee0a70`): hero reescrito ("A blog about building software" + bajada real, fuera el lorem) y `/profile/security` anónimo → **307 a `/login`** (antes `/`), verificado por HTTP.
   - **Límite de la verificación**: las cards se renderizan en el cliente, así que `curl` no puede confirmar el nombre en pantalla; queda `tsc` limpio y la mirada del humano en `localhost:3000`.
   - **Revisión nativa**: linaje `review-6b3ad7068d1da775`, **aprobada**, autoridad consumida. El revisor de `reliability` devolvió JSON truncado en el primer intento (4.002 bytes, objeto incompleto) y el proveedor rechazó la admisión sin consumir el slot; STATUS reofreció ese mismo slot y la segunda corrida cerró. Cuatro hallazgos informativos: nombre vacío si el usuario no tiene username (R2-001), el script sobrescribe campos aunque diga "idempotente" (R2-002), falta test del helper (R3-001) y `load_categories` muta la base dentro de una función con forma de lectura (R3-002).
+
+- **L6** — T4, T5 y T6 cerrados (2026-12-01).
+  - **T4** (`af52eea`): `DEBUG` sale de env con default **False** (docker-compose lo fuerza a True en local); en producción se activan la cabecera de proxy para Fly/Vercel, HSTS, cookies seguras y `SECURE_SSL_REDIRECT` con `/healthz` exento. El email SMTP quedó en un solo bloque, con `EMAIL_PORT`/`EMAIL_USE_TLS` tolerantes.
+  - **Desvío encontrado y corregido**: `collectstatic` contra S3 en el arranque tardaba **más de un minuto** (y en WSL2 directamente se colgaba). Los estáticos del admin pasan a WhiteNoise desde la imagen (`STATIC_USE_S3=False` por defecto); la media sigue en el object store. Arranque medido después del cambio: **7 s**.
+  - **T5** (`6b525b6`): `deploy/start.sh` migra, colecta estáticos, levanta Celery worker y beat y hace `exec uvicorn`; `core/views.py` expone `/healthz/` con chequeo de base; `fly.toml` con una máquina siempre encendida, `force_https` y healthcheck cada 30 s.
+  - **T6** (`1a66871`): `next build` pasó a ser el test real y encontró dos defectos propios: el reducer de auth inferido como unión que Redux Toolkit rechaza, el `src` del avatar potencialmente `undefined`, y en `getSignedURL.ts` el validador de claves violaba `no-control-regex` y `no-restricted-syntax`. Reescrito por códigos de carácter, sin regex ni `for-of`.
+  - **Verificación**: contenedor con `DEBUG=False` → `/healthz/` 200 `{"status":"ok"}`, `/admin/login/` 301 a HTTPS, `/static/admin/css/base.css` 200 (21 KB) vía WhiteNoise; suite del backend con los mismos 12 fallos previos; `next build` completo.
+  - **Revisión nativa**: linaje `review-14e56ecff9bb7020`, **aprobada**, autoridad consumida. Ocho hallazgos informativos: `/healthz` público revela si la base responde (R1), el worker de Celery corre sin supervisión ni apagado coordinado (R3-002), y faltan tests para el contrato 200/503 de `/healthz` y para la tabla de caracteres del validador (R3-003, R3-004). El hallazgo R3-001 (estáticos servidos sólo si WhiteNoise está en el middleware) queda desmentido por la verificación empírica: devuelve 200 con 21 KB.
