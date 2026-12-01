@@ -24,7 +24,7 @@ export default function AuthLinks() {
         <MenuButton>
           <Image
             className="h-10 w-auto"
-            src={profile?.profile_picture?.url}
+            src={profile?.profile_picture?.url || '/assets/img/placeholder/media.jpg'}
             width={512}
             height={512}
             alt="profile-picture"

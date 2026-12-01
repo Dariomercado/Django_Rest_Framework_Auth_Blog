@@ -51,11 +51,30 @@ function ownUploadPrefixes(username: string): string[] {
   ];
 }
 
+/**
+ * Caracteres que rompen una URL o permiten escapar de la carpeta del usuario.
+ *
+ * Se compara por código en lugar de usar un rango en una expresión regular:
+ * `no-control-regex` rechaza los caracteres de control literales y el build de
+ * Next corre ESLint sobre este archivo.
+ */
+function hasUnsafeCharacters(key: string): boolean {
+  return Array.from(key).some((char) => {
+    const code = char.codePointAt(0) ?? 0;
+
+    // Controles C0 y DEL.
+    if (code < 0x20 || code === 0x7f) return true;
+    // Barra invertida, `?` y `#`: rompen la ruta del objeto.
+    if (char === '\\' || char === '?' || char === '#') return true;
+
+    return false;
+  });
+}
+
 function isOwnUploadKey(key: unknown, username: string): key is string {
   if (typeof key !== 'string' || !key) return false;
   if (key !== key.trim() || key.length > MAX_KEY_LENGTH) return false;
-  // Caracteres que rompen una URL o permiten escapar de la carpeta.
-  if (/[\x00-\x1f\x7f\\?#]/.test(key)) return false;
+  if (hasUnsafeCharacters(key)) return false;
 
   const prefix = ownUploadPrefixes(username).find((candidate) =>
     key.startsWith(candidate)

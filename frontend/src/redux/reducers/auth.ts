@@ -35,7 +35,10 @@ const initialState: State = {
   isAuthenticated: false,
 };
 
-export default function authReducer(state: State = initialState, action: Action = { type: '' }) {
+export default function authReducer(
+  state: State = initialState,
+  action: Action = { type: '' }
+): State {
   const { type, payload } = action;
 
   switch (type) {
