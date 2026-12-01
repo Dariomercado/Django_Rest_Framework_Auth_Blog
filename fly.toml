@@ -12,7 +12,11 @@ primary_region = "gru"
 [env]
   PORT = "8000"
   UVICORN_WORKERS = "1"
-  RUN_CELERY = "1"
+  # Celery queda apagado: hoy ninguna tarea se encola (no hay `.delay()` en el
+  # código y CELERY_BEAT_SCHEDULE está vacío), el OTP se manda de forma
+  # síncrona y el worker consumiría la cuota gratis de Upstash sin procesar
+  # nada. Poner "1" el día que exista una tarea real.
+  RUN_CELERY = "0"
   CELERY_CONCURRENCY = "1"
 
 [http_service]
