@@ -183,3 +183,6 @@ out/
 npm-debug.log*
 yarn-error.log*
 .npm/
+
+# Artefacto de tsc / next build
+*.tsbuildinfo

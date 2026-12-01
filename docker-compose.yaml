@@ -1,4 +1,7 @@
 x-backend-env: &backend-env
+  # Solo para desarrollo local: la imagen de producción no lo define y
+  # core/settings.py cae en DEBUG=False.
+  DEBUG: ${DEBUG:-True}
   SECRET_KEY: ${SECRET_KEY:-dev-insecure-secret-key-change-me}
   VALID_API_KEYS: ${VALID_API_KEYS:-dev-api-key-local}
   ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,0.0.0.0,[::1],backend}
