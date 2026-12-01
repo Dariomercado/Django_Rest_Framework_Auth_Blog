@@ -33,8 +33,8 @@ Local: `docker compose up -d`. Media en S3 + CloudFront (no cambia).
 | ID | Tarea | Specs | Ruta |
 | --- | --- | --- | --- |
 | T1 | Exigir autenticación en los endpoints de subida de perfil | S5 | **hecho · `4d47355`** |
-| T2 | Autores creíbles y nombre completo en las cards | S5 | inline |
-| T3 | Copys del hero y redirect de `profile/security` | S6 | inline |
+| T2 | Autores creíbles y nombre completo en las cards | S5 | **hecho · `ad55bb5`** |
+| T3 | Copys del hero y redirect de `profile/security` | S6 | **hecho · `4ee0a70`** |
 | T4 | Settings de producción conmutables por entorno | S1 | inline |
 | T5 | Arranque de producción: ASGI, migrate, celery, healthz, `fly.toml` | S1, S2 | inline |
 | T6 | Build de producción del frontend contra la API pública | S1, S2 | inline |
@@ -58,3 +58,11 @@ Local: `docker compose up -d`. Media en S3 + CloudFront (no cambia).
 - **`frontend/src/redux/store.ts:13` no pasa `tsc --noEmit`** (Reducer con estado `State | undefined`). Va a romper `next build`, así que entra en T6.
 - Autores demo: hay que renombrar los 6 usuarios del curso y mostrar nombre completo en las cards (T2).
 - El prefirmador acepta `bucket` del cliente cuando `AWS_S3_BUCKET_NAME` no está definido (R1-003, previo): en producción la variable va siempre definida.
+
+- **L5** — T2 y T3 cerrados (2026-12-01).
+  - **T2** (`ad55bb5`): `scripts/seed_demo_authors.py` crea cuatro autores con nombre y apellido y reparte los posts en round-robin; las cinco variantes de card y el perfil público muestran el nombre completo con caída al username (`frontend/src/utils/authorName.ts`), y los enlaces de perfil siguen usando el username.
+  - **Hallazgo bloquante del ensayo**: en una base recién migrada el seed fallaba con "categorías que no existen", porque las diez categorías llegaban del import legacy. `load_categories()` ahora las crea desde el slug. **Orden de siembra en producción: `migrate` → `seed_demo_authors` → `seed_demo_posts`.**
+  - **Verificación** (base local recién migrada): 30 posts, 10 categorías, autores 8/8/7/7 con nombre completo, cero usernames del curso, 30 miniaturas subidas, 89 encabezados, 4 destacados. `makemigrations --check` → sin cambios.
+  - **T3** (`4ee0a70`): hero reescrito ("A blog about building software" + bajada real, fuera el lorem) y `/profile/security` anónimo → **307 a `/login`** (antes `/`), verificado por HTTP.
+  - **Límite de la verificación**: las cards se renderizan en el cliente, así que `curl` no puede confirmar el nombre en pantalla; queda `tsc` limpio y la mirada del humano en `localhost:3000`.
+  - **Revisión nativa**: linaje `review-6b3ad7068d1da775`, **aprobada**, autoridad consumida. El revisor de `reliability` devolvió JSON truncado en el primer intento (4.002 bytes, objeto incompleto) y el proveedor rechazó la admisión sin consumir el slot; STATUS reofreció ese mismo slot y la segunda corrida cerró. Cuatro hallazgos informativos: nombre vacío si el usuario no tiene username (R2-001), el script sobrescribe campos aunque diga "idempotente" (R2-002), falta test del helper (R3-001) y `load_categories` muta la base dentro de una función con forma de lectura (R3-002).
