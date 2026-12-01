@@ -8,21 +8,51 @@
 set -euo pipefail
 
 PORT="${PORT:-8000}"
+BOOTSTRAP_PID=""
 PIDS=()
 
-# Sin supervisión, la señal de parada llega sólo al proceso principal y el
-# worker y el beat quedan huérfanos hasta que se destruye la máquina.
-stop_all() {
+# Apagado ordenado con escalada: primero TERM a todo lo que esté corriendo
+# —incluido `migrate` o `collectstatic` si la señal llega durante el arranque—,
+# y si algo lo ignora, KILL a los 10 s en lugar de colgar la parada.
+shutdown() {
+    local reason="${1:-TERM}"
+
+    if [ -n "${BOOTSTRAP_PID}" ]; then
+        kill -TERM "${BOOTSTRAP_PID}" 2>/dev/null || true
+    fi
+
     for pid in "${PIDS[@]}"; do
         kill -TERM "${pid}" 2>/dev/null || true
     done
-    wait 2>/dev/null || true
+
+    (
+        sleep 10
+        [ -n "${BOOTSTRAP_PID}" ] && kill -KILL "${BOOTSTRAP_PID}" 2>/dev/null
+        for pid in "${PIDS[@]}"; do
+            kill -KILL "${pid}" 2>/dev/null || true
+        done
+    ) &
+
+    # 128+15 / 128+2: la plataforma tiene que ver una parada por señal, no un
+    # éxito limpio con procesos todavía vivos.
+    if [ "${reason}" = "INT" ]; then
+        exit 130
+    fi
+    exit 143
 }
 
-trap 'stop_all; exit 0' TERM INT
+trap 'shutdown TERM' TERM
+trap 'shutdown INT' INT
 
-python manage.py migrate --noinput
-python manage.py collectstatic --noinput
+# El bootstrap corre en segundo plano para que la señal también lo alcance.
+python manage.py migrate --noinput &
+BOOTSTRAP_PID=$!
+wait "${BOOTSTRAP_PID}"
+
+python manage.py collectstatic --noinput &
+BOOTSTRAP_PID=$!
+wait "${BOOTSTRAP_PID}"
+BOOTSTRAP_PID=""
 
 if [ "${RUN_CELERY:-1}" = "1" ]; then
     celery -A core worker --loglevel=INFO --concurrency="${CELERY_CONCURRENCY:-1}" &
@@ -48,5 +78,8 @@ wait -n
 status=$?
 set -e
 
-stop_all
-exit "${status}"
+if [ "${status}" -ne 0 ]; then
+    echo "arranque: un proceso terminó con estado ${status}, apagando el resto" >&2
+fi
+
+shutdown TERM
