@@ -1,3 +1,4 @@
+import { authorDisplayName } from '@/utils/authorName';
 import { IPostList } from '@/interfaces/blog/IPost';
 import moment from 'moment';
 import Image from 'next/image';
@@ -34,7 +35,7 @@ export default function PostCardList({ post }: ComponentProps) {
             src={post?.user?.profile_picture?.url}
             className="size-6 flex-none rounded-full bg-gray-50"
           />
-          {post?.user?.username}
+          {authorDisplayName(post?.user)}
         </Link>
       </div>
     </article>

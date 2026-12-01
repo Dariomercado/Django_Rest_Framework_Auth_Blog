@@ -1,3 +1,4 @@
+import { authorDisplayName, authorRoleLabel } from '@/utils/authorName';
 import { IPostList } from '@/interfaces/blog/IPost';
 import moment from 'moment';
 import Image from 'next/image';
@@ -57,10 +58,10 @@ export default function PostCard({ post }: ComponentProps) {
             <p className="dark:text-dark-txt font-semibold text-gray-900">
               <Link href={`/@/${post?.user?.username}`}>
                 <span className="absolute inset-0" />
-                {post?.user?.username}
+                {authorDisplayName(post?.user)}
               </Link>
             </p>
-            <p className="dark:text-dark-txt-secondary text-gray-600">{post?.user?.role}</p>
+            <p className="dark:text-dark-txt-secondary text-gray-600">{authorRoleLabel(post?.user)}</p>
           </div>
         </div>
       </div>

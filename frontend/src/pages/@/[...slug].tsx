@@ -1,3 +1,4 @@
+import { authorDisplayName } from '@/utils/authorName';
 import CustomTabs from '@/components/CustomTabs';
 import CreatePost from '@/components/pages/blog/CreatePost';
 import ListPosts from '@/components/pages/blog/ListPosts';
@@ -145,7 +146,7 @@ export default function Page({
           </div>
           <div className="flex flex-1 items-center justify-between">
             <div className="flex items-center space-x-1">
-              <h2 className="text-2xl font-semibold">{user?.username}</h2>
+              <h2 className="text-2xl font-semibold">{authorDisplayName(user)}</h2>
               <CheckBadgeIcon className="h-5 w-auto text-indigo-500" />
             </div>
             <div className="flex items-center space-x-2">

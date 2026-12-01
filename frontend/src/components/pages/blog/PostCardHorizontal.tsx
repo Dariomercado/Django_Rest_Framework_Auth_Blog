@@ -1,3 +1,4 @@
+import { authorDisplayName } from '@/utils/authorName';
 import { IPostList } from '@/interfaces/blog/IPost';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -61,7 +62,7 @@ export default function PostCardHorizontal({ post }: ComponentProps) {
                 className="font-semibold text-blue-500 hover:underline hover:underline-offset-4"
                 href={`/@/${post?.user?.username}`}
               >
-                {post?.user?.username}
+                {authorDisplayName(post?.user)}
               </Link>
             </p>
           </div>

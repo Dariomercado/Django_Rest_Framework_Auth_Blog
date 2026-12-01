@@ -1,3 +1,4 @@
+import { authorDisplayName } from '@/utils/authorName';
 import { IPostList } from '@/interfaces/blog/IPost';
 import { RootState } from '@/redux/reducers';
 import moment from 'moment';
@@ -77,7 +78,7 @@ export default function ListPostCard({
               <p className="font-semibold text-gray-900">
                 <Link href={`/@/${post?.user?.username}`}>
                   <span className="absolute inset-0" />
-                  {post?.user?.username}
+                  {authorDisplayName(post?.user)}
                 </Link>
               </p>
               <p className="text-gray-600">

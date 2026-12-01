@@ -975,13 +975,33 @@ def is_profile_key(key):
     return normalize_key(key).startswith(PROFILE_PREFIXES)
 
 
+def category_display_name(slug):
+    """Nombre legible a partir del slug (`base-de-datos` → `Base de datos`)."""
+    words = [word for word in slug.split("-") if word]
+    if not words:
+        return slug
+    return " ".join([words[0].capitalize()] + words[1:])
+
+
 def load_categories():
     """Categorías de la base, indexadas por slug.
 
     No se hardcodean: el reparto se calcula sobre lo que exista. Las claves del
     contenido curado son slugs y se validan contra esta consulta.
+
+    En una base recién migrada las diez categorías no existen (antes llegaban
+    del import legacy), así que se crean con un nombre derivado del slug: el
+    seed tiene que servir igual en local y en producción.
     """
-    return {category.slug: category for category in Category.objects.order_by("name")}
+    categories = {category.slug: category for category in Category.objects.all()}
+
+    for slug in sorted(set(CURATED_POSTS) - set(categories)):
+        category, _ = Category.objects.get_or_create(
+            slug=slug, defaults={"name": category_display_name(slug)}
+        )
+        categories[slug] = category
+
+    return categories
 
 
 def build_plan(categories):
