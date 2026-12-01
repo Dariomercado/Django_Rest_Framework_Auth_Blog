@@ -106,3 +106,25 @@ curl -s https://blog-django-api.fly.dev/healthz/     # {"status": "ok"}
 
 En el sitio: home con los 30 posts y autores con nombre completo, login con OTP que llega al
 correo, y una subida de foto de perfil (para probar el prefirmador con sesión).
+
+## Problemas que aparecieron en el primer despliegue
+
+Quedan documentados porque cada uno costó un deploy fallido:
+
+- **`CORS_ORIGIN_WHITELIST` y `CSRF_TRUSTED_ORIGINS` son obligatorias.** `settings.py` las lee
+  sin default: si faltan, ni siquiera se importa la configuración y el contenedor muere antes de
+  escuchar. Ojo: en `django-cors-headers` 4.x el nombre vigente es `CORS_ALLOWED_ORIGINS`, así que
+  `CORS_ORIGIN_WHITELIST` sólo se define para satisfacer el import.
+- **El healthcheck de Fly tiene que ser TCP, no HTTP.** El chequeo llega con un `Host` interno que
+  no está (ni puede estar) en `ALLOWED_HOSTS`, y `CommonMiddleware` llama `get_host()` en cada
+  request: Django responde 400 antes de llegar a la vista. `fly.toml` usa `type = "tcp"`, y
+  `/healthz/` queda disponible por el dominio público para verificar la base a mano.
+- **`KEYS` está bloqueado en Redis gestionado.** La invalidación del listado usaba `cache.keys()`,
+  que emite `KEYS`; Upstash lo rechaza por ACL y crear o editar un post devolvía 500. El borrado por
+  patrón va con `SCAN` (`core/cache_utils.delete_pattern`).
+- **`collectstatic` contra S3 en el arranque tarda más de un minuto**, así que los estáticos del
+  admin se sirven con WhiteNoise desde la imagen (`STATIC_USE_S3=False` por defecto).
+- **`AWS_ACCESS_KEY_ID` inválido se ve como `InvalidClientTokenId`**, no como 403: significa que esa
+  clave no existe en AWS, no que le falten permisos.
+- **El contexto de build incluye `frontend/`** si no está en `.dockerignore`: eran 816 MB por
+  `node_modules`, que la imagen de la API nunca usa.

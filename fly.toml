@@ -1,8 +1,7 @@
 # App de Fly.io para la API Django del blog.
 #
 # Una sola máquina siempre encendida: es un portfolio, el primer visitante no
-# puede esperar un cold start. El worker y el beat de Celery corren dentro de
-# la misma máquina (ver deploy/start.sh) para no pagar tres máquinas.
+# puede esperar un cold start.
 app = "blog-django-api"
 primary_region = "gru"
 
@@ -12,7 +11,11 @@ primary_region = "gru"
 [env]
   PORT = "8000"
   UVICORN_WORKERS = "1"
-  RUN_CELERY = "1"
+  # Celery queda apagado: hoy ninguna tarea se encola (no hay `.delay()` en el
+  # código y CELERY_BEAT_SCHEDULE está vacío), el OTP se manda de forma
+  # síncrona y el worker consumiría la cuota gratis de Upstash sin procesar
+  # nada. Poner "1" el día que exista una tarea real.
+  RUN_CELERY = "0"
   CELERY_CONCURRENCY = "1"
 
 [http_service]
@@ -22,12 +25,18 @@ primary_region = "gru"
   auto_start_machines = true
   min_machines_running = 1
 
-[[http_service.checks]]
+# Chequeo TCP y no HTTP: el healthchecker de Fly llega con un Host interno que
+# no está en ALLOWED_HOSTS, y CommonMiddleware llama get_host() en cada request,
+# así que Django responde 400 antes de llegar a la vista. Un check HTTP contra
+# /healthz/ sólo funcionaría si se aflojara ALLOWED_HOSTS.
+# /healthz/ sigue existiendo para verificar la base desde el dominio público.
+[[checks]]
+  name = "tcp"
+  type = "tcp"
+  port = 8000
+  grace_period = "20s"
   interval = "30s"
   timeout = "5s"
-  grace_period = "20s"
-  method = "GET"
-  path = "/healthz/"
 
 [[vm]]
   size = "shared-cpu-1x"

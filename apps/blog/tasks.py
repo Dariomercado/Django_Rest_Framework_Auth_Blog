@@ -43,7 +43,7 @@ def sync_impressions_to_db():
     """
     Sincronizar las impresiones almacenadas en redis con la base de datos
     """
-    keys = redis_client.keys("post:impressions:*")
+    keys = list(redis_client.scan_iter("post:impressions:*"))
     for key in keys:
         try:
             post_id = key.decode("utf-8").split(":")[-1]
@@ -82,7 +82,7 @@ def sync_category_impressions_to_db():
     """
     Sincronizar las impresiones almacenadas en redis con la base de datos
     """
-    keys = redis_client.keys("category:impressions:*")
+    keys = list(redis_client.scan_iter("category:impressions:*"))
     for key in keys:
         try:
             # Decodificar y extraer el ID de la categoría desde la clave Redis
