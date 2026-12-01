@@ -66,6 +66,7 @@ from apps.blog.models import (  # noqa: E402
 from apps.blog.views import PostAuthorViews  # noqa: E402
 from apps.media.models import Media  # noqa: E402
 from apps.user_profile.models import UserProfile  # noqa: E402
+from core.cache_utils import delete_pattern
 from core.storage_backends import PublicMediaStorage  # noqa: E402
 from generate_placeholder_media import FORMATS, render  # noqa: E402
 
@@ -1159,8 +1160,8 @@ def invalidate_caches():
     """Tira las claves de caché de listados y detalles, como hace la API."""
     PostAuthorViews()._invalidate_post_list_cache()
     for pattern in ("post_detail:*", "category_posts:*"):
-        for key in cache.keys(pattern):
-            cache.delete(key)
+        # Mismo motivo que en la API: SCAN en lugar de KEYS.
+        delete_pattern(pattern)
 
 
 def main():

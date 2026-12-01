@@ -13,6 +13,7 @@ from pprint import pprint
 from bs4 import BeautifulSoup
 
 
+from core.cache_utils import delete_pattern
 from core.permissions import HasValidAPIKey
 from apps.media.keys import clean_metadata, clean_upload_key
 from .models import (
@@ -349,12 +350,9 @@ class PostAuthorViews(StandardAPIView):
         """
         Invalida las claves de caché relacionadas con la lista de posts.
         """
-        # Obtén todas las claves de caché activas relacionadas con los posts
-        cache_keys = cache.keys("post_list:*")  # Asume que todas las claves inician con 'post_list:'
-
-        # Eliminar todas las claves relacionadas
-        for key in cache_keys:
-            cache.delete(key)
+        # SCAN y no KEYS: el comando KEYS está bloqueado por ACL en proveedores
+        # gestionados (Upstash) y esta invalidación devolvía 500 en producción.
+        delete_pattern("post_list:*")
     
     def _invalidate_post_detail_cache(self, slug):
         """
