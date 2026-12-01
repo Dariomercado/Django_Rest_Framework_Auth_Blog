@@ -38,8 +38,8 @@ Local: `docker compose up -d`. Media en S3 + CloudFront (no cambia).
 | T4 | Settings de producción conmutables por entorno | S1 | **hecho · `af52eea`** |
 | T5 | Arranque de producción: ASGI, migrate, celery, healthz, `fly.toml` | S1, S2 | **hecho · `6b525b6`** |
 | T6 | Build de producción del frontend contra la API pública | S1, S2 | **hecho · `1a66871`** |
-| T7 | Cuentas y secretos: Neon, Upstash, Brevo, Fly y Vercel | S2, S3, S4 | human + parent |
-| T8 | Migraciones, datos y superusuario en producción | S1 | parent |
+| T7 | Cuentas y secretos: Neon, Upstash, Brevo, Fly y Vercel | S2, S3, S4 | **hecho** |
+| T8 | Migraciones, datos y superusuario en producción | S1 | **datos hechos** |
 | T9 | Verificación end-to-end en el dominio público | S1-S6 | parent + verify |
 
 ## Log
@@ -80,3 +80,10 @@ Local: `docker compose up -d`. Media en S3 + CloudFront (no cambia).
   - El segundo encontró dos defectos más de resiliencia: un TERM durante `migrate`/`collectstatic` salía **0** (apagado "limpio" con un paso a medias) y no había escalada a SIGKILL. Ahora el bootstrap corre en segundo plano para que la señal lo alcance, la parada escala a KILL a los 10 s y el código de salida es 128+señal.
   - **Verificación**: `docker stop` → `exit_code=143` y `worker: Warm shutdown (MainProcess)` en los logs; `/healthz/` sigue en 200.
   - **Deuda declarada (R4-001)**: tras `wait -n` el script sale siempre 143, así que un crash de Celery no se distingue de una parada externa. El efecto en la plataforma es el correcto (código no cero → reinicio) y hay una línea de diagnóstico por stderr, pero conviene propagar el estado del hijo que murió.
+
+- **L8** — API desplegada y verificada en producción (2026-12-01).
+  - La app vive en `https://blog-django-api.fly.dev`, una máquina `shared-cpu-1x` en `gru` siempre encendida, con Celery apagado (`RUN_CELERY=0`).
+  - **Evidencia medida en producción**: `/healthz/` 200 con `SELECT 1` a Neon en 0,36 s; migraciones aplicadas; 30 posts, 10 categorías y 4 autores con nombre completo sembrados; una miniatura real devuelve 200 (20 KB, `image/jpeg`) por CloudFront; `/api/blog/posts/` responde 401 sin API key.
+  - **Tres defectos que sólo aparecieron al desplegar**, todos corregidos en código: `cache.keys()` emitía `KEYS` (bloqueado por ACL en Upstash, devolvía 500 al crear o editar un post), el healthcheck HTTP chocaba con `ALLOWED_HOSTS` por el `Host` interno (pasó a TCP) y `frontend/node_modules` entraba al contexto de build (816 MB).
+  - **Secretos**: 24 variables en Fly. La clave `AWS_ACCESS_KEY_ID` se había pegado incompleta y el síntoma fue `InvalidClientTokenId`, no 403 — vale como diagnóstico futuro.
+  - **Pendiente**: superusuario de producción (lo crea el usuario) y el frontend en Vercel (`blog-dariodev.vercel.app`), con las 9 variables ya cargadas y esperando el primer build.
