@@ -10,8 +10,10 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 .dbdata
-media
-static
+# Anclados a la raíz: sin el "/" inicial también ignoran apps/media y apps/static
+/media/
+/static/
+/staticfiles/
 
 # If your build process includes running collectstatic, then you probably don't need or want to include staticfiles/
 # in your Git repository. Update and uncomment the following line accordingly.
@@ -174,3 +176,13 @@ cython_debug/
 #.idea/
 
 # End of https://www.toptal.com/developers/gitignore/api/django
+### Frontend Next.js ###
+node_modules/
+.next/
+out/
+npm-debug.log*
+yarn-error.log*
+.npm/
+
+# Artefacto de tsc / next build
+*.tsbuildinfo

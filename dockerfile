@@ -1,22 +1,26 @@
 FROM python:3.9
 
-#install SSH client
+# Instal SSH client
 RUN apt-get update && apt-get install -y openssh-client
 
-#set environment variables
+# Set environment variables
 ENV PYTHONUNBUFFERED 1
 
-# set work directory
+# Set the working directory
 WORKDIR /app
 
-#copy requirements file
+# Copy requirements.txt file
 COPY requirements.txt /app/requirements.txt
 
-#install dependencies
-RUN pip install -r requirements.txt
+# Install python dependencies
+# pip de la imagen (23.x) falla con TLS detras del proxy de Docker Desktop:
+# se actualiza antes de instalar los pins del proyecto.
+RUN pip install --no-cache-dir --upgrade pip
+RUN pip install --no-cache-dir --retries 5 --timeout 60 -r requirements.txt
 
-#copy the application to the working directory
+# Copy the application to the working directory
 COPY . /app
 
-# start the ssh tunnel
-CMD python manager.py runserver 0.0.0.0.8000
+# El arranque de produccion vive en deploy/start.sh (migraciones, estáticos,
+# Celery y uvicorn). En desarrollo docker-compose sobreescribe `command`.
+CMD ["bash", "deploy/start.sh"]

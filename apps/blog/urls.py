@@ -1,14 +1,25 @@
 from django.urls import path
+
 from .views import (
     PostListView, 
     PostDetailView, 
-    PostHeadingView, 
+    PostHeadingsView, 
     IncrementPostClickView,
     CategoryListView,
     CategoryDetailView,
     IncrementCategoryClickView,
     GenerateFakePostsView,
-    GenerateFakeAnalyticsView
+    GenerateFakeAnalyticsView,
+    PostCommentViews,
+    ListPostCommentsView,
+    ListCommentRepliesView,
+    CommentReplyViews,
+    PostLikeViews,
+    PostShareView,
+    PostAuthorViews,
+    DetailPostView,
+    CategoriesListView,
+    DetailCategoryView
 )
 
 urlpatterns = [
@@ -16,9 +27,19 @@ urlpatterns = [
     path('generate_analytics/', GenerateFakeAnalyticsView.as_view()),
     path('posts/', PostListView.as_view(), name='post-list'),
     path('post/', PostDetailView.as_view(), name='post-detail'),
-    path('post/headings/', PostHeadingView.as_view(), name='post-headings'),
-    path('post/increment_clicks/', IncrementPostClickView.as_view(), name='increment-post-click'),
+    path('post/headings/', PostHeadingsView.as_view(), name='post-headings'),
+    path('post/increment_click/', IncrementPostClickView.as_view(), name='increment-post-click'),
+    path('category/', DetailCategoryView.as_view(), name='category-detail'),
     path('categories/', CategoryListView.as_view(), name='category-list'),
+    path('categories/list/', CategoriesListView.as_view()),
     path('category/posts/', CategoryDetailView.as_view(), name='category-posts'),
-    path('category/increment_clicks/', IncrementCategoryClickView.as_view(), name='increment-category-click')
+    path('category/increment_click/', IncrementCategoryClickView.as_view(), name='increment-category-click'),
+    path('post/comment/', PostCommentViews.as_view()),
+    path('post/comments/', ListPostCommentsView.as_view()),
+    path('post/comment/replies/', ListCommentRepliesView.as_view()),
+    path('post/comment/reply/', CommentReplyViews.as_view()),
+    path('post/like/', PostLikeViews.as_view()),
+    path('post/share/', PostShareView.as_view()),
+    path('post/author/', PostAuthorViews.as_view()),
+    path('post/get/', DetailPostView.as_view()),
 ]
