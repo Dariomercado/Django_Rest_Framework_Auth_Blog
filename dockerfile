@@ -21,5 +21,6 @@ RUN pip install --no-cache-dir --retries 5 --timeout 60 -r requirements.txt
 # Copy the application to the working directory
 COPY . /app
 
-# Start the SSH tunnel
-CMD python manage.py runserver 0.0.0.0:8000
+# El arranque de produccion vive en deploy/start.sh (migraciones, estáticos,
+# Celery y uvicorn). En desarrollo docker-compose sobreescribe `command`.
+CMD ["bash", "deploy/start.sh"]

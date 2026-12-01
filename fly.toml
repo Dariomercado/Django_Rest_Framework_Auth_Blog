@@ -1,0 +1,34 @@
+# App de Fly.io para la API Django del blog.
+#
+# Una sola máquina siempre encendida: es un portfolio, el primer visitante no
+# puede esperar un cold start. El worker y el beat de Celery corren dentro de
+# la misma máquina (ver deploy/start.sh) para no pagar tres máquinas.
+app = "blog-django-api"
+primary_region = "gru"
+
+[build]
+  dockerfile = "dockerfile"
+
+[env]
+  PORT = "8000"
+  UVICORN_WORKERS = "1"
+  RUN_CELERY = "1"
+  CELERY_CONCURRENCY = "1"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[http_service.checks]]
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "20s"
+  method = "GET"
+  path = "/healthz/"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
