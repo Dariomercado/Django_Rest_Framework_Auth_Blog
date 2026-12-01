@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from core.permissions import HasValidAPIKey
 from .models import UserProfile
+from apps.media.keys import clean_metadata, clean_upload_key
 from apps.media.models import Media
 from apps.authentication.serializers import UserPublicSerializer
 from .serializers import UserProfileSerializer
@@ -97,59 +98,61 @@ class GetMyBannerPictureView(StandardAPIView):
         return self.error('Error fetching image from aws')
 
 
-class UploadProfilePictureView(StandardAPIView):
+class UploadedPictureView(StandardAPIView):
+    """Registra como imagen de perfil un archivo que el cliente ya subio al bucket.
+
+    La clave la elige el cliente al pedir la URL prefirmada, asi que se valida
+    que caiga en la carpeta de su propio usuario: sin eso se podia publicar en
+    el perfil cualquier objeto del bucket, incluida media ajena.
+    """
+
     permission_classes = [HasValidAPIKey, permissions.IsAuthenticated]
     authentication_classes = [JWTAuthentication]
 
-    def post(self, request):
-        user = request.user
-        profile = UserProfile.objects.get(user=user)
-
-        key = request.data.get("key")
-        title = request.data.get("title")
-        size = request.data.get("size")
-        file_type = request.data.get("type")
-
-        profile_picture = Media.objects.create(
-            order=0,
-            name=title,
-            size=size,
-            type=file_type,
-            key=key,
-            media_type='image',
-        )
-
-        profile.profile_picture = profile_picture
-        profile.save()
-
-        return self.response("Profile picture has been updated.")
-
-class UploadBannerPictureView(StandardAPIView):
-    permission_classes = [HasValidAPIKey, permissions.IsAuthenticated]
-    authentication_classes = [JWTAuthentication]
+    upload_kind = None
+    profile_field = None
+    success_message = None
 
     def post(self, request):
         user = request.user
+
+        try:
+            key = clean_upload_key(
+                request.data.get("key"), user.username, self.upload_kind
+            )
+            name = clean_metadata(request.data.get("title"))
+            size = clean_metadata(request.data.get("size"))
+            file_type = clean_metadata(request.data.get("type"))
+        except ValueError as error:
+            return self.error(str(error), status=status.HTTP_400_BAD_REQUEST)
+
         profile = UserProfile.objects.get(user=user)
 
-        key = request.data.get("key")
-        title = request.data.get("title")
-        size = request.data.get("size")
-        file_type = request.data.get("type")
-
-        banner_picture = Media.objects.create(
+        picture = Media.objects.create(
             order=0,
-            name=title,
+            name=name,
             size=size,
             type=file_type,
             key=key,
-            media_type='image',
+            media_type="image",
         )
 
-        profile.banner_picture = banner_picture
+        setattr(profile, self.profile_field, picture)
         profile.save()
 
-        return self.response("Banner picture has been updated.")
+        return self.response(self.success_message)
+
+
+class UploadProfilePictureView(UploadedPictureView):
+    upload_kind = "pictures"
+    profile_field = "profile_picture"
+    success_message = "Profile picture has been updated."
+
+
+class UploadBannerPictureView(UploadedPictureView):
+    upload_kind = "banners"
+    profile_field = "banner_picture"
+    success_message = "Banner picture has been updated."
 
 class GetMyProfilePicture(StandardAPIView):
     permission_classes = [HasValidAPIKey, permissions.IsAuthenticated]

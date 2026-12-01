@@ -14,6 +14,7 @@ from bs4 import BeautifulSoup
 
 
 from core.permissions import HasValidAPIKey
+from apps.media.keys import clean_metadata, clean_upload_key
 from .models import (
     Post, 
     Heading, 
@@ -149,6 +150,19 @@ class PostAuthorViews(StandardAPIView):
         thumbnail_order = request.data.get("thumbnail_order", 0)
         thumbnail_media_type = request.data.get("thumbnail_media_type", 'image')
 
+        # La clave la elige el cliente al pedir la URL prefirmada: se valida que
+        # caiga en su propia carpeta antes de persistir nada.
+        if thumbnail_key:
+            try:
+                thumbnail_key = clean_upload_key(
+                    thumbnail_key, user.username, "posts"
+                )
+                thumbnail_name = clean_metadata(thumbnail_name)
+                thumbnail_size = clean_metadata(thumbnail_size)
+                thumbnail_type = clean_metadata(thumbnail_type)
+            except ValueError as error:
+                return self.error(str(error), status=status.HTTP_400_BAD_REQUEST)
+
         # Other params
         keywords = sanitize_string(request.data.get("keywords", ""))
         slug = slugify(request.data.get("slug", None))
@@ -232,6 +246,18 @@ class PostAuthorViews(StandardAPIView):
         thumbnail_key = request.data.get("thumbnail_key", None)
         thumbnail_order = request.data.get("thumbnail_order", 0)
         thumbnail_media_type = request.data.get("thumbnail_media_type", 'image')
+
+        # Misma regla que en la creacion: la miniatura tiene que ser del autor.
+        if thumbnail_key:
+            try:
+                thumbnail_key = clean_upload_key(
+                    thumbnail_key, user.username, "posts"
+                )
+                thumbnail_name = clean_metadata(thumbnail_name)
+                thumbnail_size = clean_metadata(thumbnail_size)
+                thumbnail_type = clean_metadata(thumbnail_type)
+            except ValueError as error:
+                return self.error(str(error), status=status.HTTP_400_BAD_REQUEST)
 
         try:
             post = Post.objects.get(slug=post_slug, user=user)

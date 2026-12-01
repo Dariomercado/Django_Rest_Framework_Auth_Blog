@@ -2,6 +2,8 @@ import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import parseCookies from '@/utils/cookies/parseCookies';
+
 /**
  * Cliente S3 del servidor de Next. Con un proveedor compatible con S3 que no
  * es AWS (Cloudflare R2, Backblaze B2, MinIO) hay que fijar el endpoint y, si
@@ -25,10 +27,69 @@ const s3 = new S3Client({
   },
 });
 
+/**
+ * Prefijo histórico de las claves del bucket. Tiene que coincidir con
+ * `MEDIA_LOCATION` del backend, que es quien valida la clave al registrarla.
+ */
+const MEDIA_LOCATION = 'media';
+const MAX_KEY_LENGTH = 200;
+
 type ResponseData = {
   results?: string;
   error?: string;
 };
+
+/**
+ * Carpetas donde un usuario puede escribir, siempre con su propio username.
+ * Es la misma regla que aplica `apps/media/keys.py` del lado del backend.
+ */
+function ownUploadPrefixes(username: string): string[] {
+  return [
+    `${MEDIA_LOCATION}/users/pictures/${username}/`,
+    `${MEDIA_LOCATION}/users/banners/${username}/`,
+    `${MEDIA_LOCATION}/blog/posts/${username}/`,
+  ];
+}
+
+function isOwnUploadKey(key: unknown, username: string): key is string {
+  if (typeof key !== 'string' || !key) return false;
+  if (key !== key.trim() || key.length > MAX_KEY_LENGTH) return false;
+  // Caracteres que rompen una URL o permiten escapar de la carpeta.
+  if (/[\x00-\x1f\x7f\\?#]/.test(key)) return false;
+
+  const prefix = ownUploadPrefixes(username).find((candidate) =>
+    key.startsWith(candidate)
+  );
+  if (!prefix) return false;
+
+  const remainder = key.slice(prefix.length);
+  if (!remainder) return false;
+
+  return remainder
+    .split('/')
+    .every((segment) => segment !== '' && segment !== '.' && segment !== '..');
+}
+
+/**
+ * Resuelve el username del dueño de la sesión contra el backend: el cliente no
+ * puede elegir bajo qué carpeta sube.
+ */
+async function currentUsername(accessToken: string): Promise<string | null> {
+  const apiRes = await fetch(`${process.env.API_URL}/auth/users/me/`, {
+    headers: {
+      Accept: 'application/json',
+      Authorization: `JWT ${accessToken}`,
+      'API-Key': `${process.env.BACKEND_API_KEY}`,
+    },
+  });
+
+  if (!apiRes.ok) return null;
+
+  const data = await apiRes.json();
+  const username = data?.username;
+
+  return typeof username === 'string' && username ? username : null;
+}
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   if (req.method !== 'POST') {
@@ -38,10 +99,35 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     });
   }
 
+  const cookies = parseCookies(req.headers.cookie || '');
+  const accessToken = cookies.access;
+
+  if (!accessToken) {
+    return res.status(401).json({ error: 'User unauthorized to make this request' });
+  }
+
   const { key, bucket } = req.body;
 
   if (!key) {
     return res.status(400).json({ error: 'key is required' });
+  }
+
+  let username: string | null = null;
+
+  try {
+    username = await currentUsername(accessToken);
+  } catch {
+    return res.status(502).json({ error: 'Could not validate the session' });
+  }
+
+  if (!username) {
+    return res.status(401).json({ error: 'User unauthorized to make this request' });
+  }
+
+  // Sin esta validación cualquiera con una sesión podía subir archivos a
+  // cualquier prefijo del bucket, incluida la carpeta de otro usuario.
+  if (!isOwnUploadKey(key, username)) {
+    return res.status(403).json({ error: 'key must be inside your own folder' });
   }
 
   // El bucket sale del entorno cuando está configurado, así el cliente no

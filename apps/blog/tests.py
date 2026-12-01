@@ -389,3 +389,62 @@ class IncrementPostClickViewTest(TestCase):
         from apps.blog.models import PostAnalytics
         post_analytics = PostAnalytics.objects.get(post=self.post)
         self.assertEqual(post_analytics.clicks, 1)
+
+class PostThumbnailAuthorizationTest(TestCase):
+    """La miniatura la sube el cliente al bucket y despues manda la clave.
+
+    Sin validacion, un autor podia apuntar la miniatura de su post a cualquier
+    objeto del bucket (media de otro usuario incluida).
+    """
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        self.client = APIClient()
+        self.api_key = settings.VALID_API_KEYS[0]
+        self.author = get_user_model().objects.create_user(
+            username="autor",
+            email="autor@example.com",
+            password="x",
+            first_name="Autor",
+            last_name="Demo",
+            role="editor",
+        )
+        self.client.force_authenticate(user=self.author)
+        self.category = Category.objects.create(name="Data", slug="data")
+
+    def payload(self, key):
+        return {
+            "title": "Post con miniatura",
+            "content": "<p>Contenido</p>",
+            "slug": "post-miniatura",
+            "category": "data",
+            "thumbnail_key": key,
+            "thumbnail_name": "foto.png",
+            "thumbnail_size": 1234,
+            "thumbnail_type": "image/png",
+        }
+
+    def test_rejects_thumbnail_key_outside_the_author_folder(self):
+        before = Post.objects.count()
+        response = self.client.post(
+            "/api/blog/post/author/",
+            self.payload("media/users/pictures/otro/foto.png"),
+            format="json",
+            HTTP_API_KEY=self.api_key,
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(Post.objects.count(), before)
+        self.assertFalse(Post.objects.filter(slug="post-miniatura").exists())
+
+    def test_accepts_thumbnail_key_inside_the_author_folder(self):
+        response = self.client.post(
+            "/api/blog/post/author/",
+            self.payload("media/blog/posts/autor/post-miniatura/foto.png"),
+            format="json",
+            HTTP_API_KEY=self.api_key,
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(Post.objects.filter(slug="post-miniatura").exists())
