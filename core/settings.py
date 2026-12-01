@@ -27,7 +27,8 @@ SECRET_KEY = env("SECRET_KEY")
 VALID_API_KEYS = env.str("VALID_API_KEYS").split(",")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# El default es el seguro: docker-compose lo pone en True para desarrollo local.
+DEBUG = env.bool("DEBUG", default=False)
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS")
 CORS_ORIGIN_WHITELIST = env.list("CORS_ORIGIN_WHITELIST")
@@ -285,6 +286,23 @@ CELERY_BEAT_SCHEDULE = {}
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
+# Endurecimiento para producción. En local (DEBUG=True) no aplica, así el
+# runserver y los tests no redirigen a HTTPS ni exigen cookies seguras.
+if not DEBUG:
+    # Fly.io y Vercel terminan TLS y reenvían por HTTP al contenedor.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    USE_X_FORWARDED_HOST = True
+    # El healthcheck de Fly entra por HTTP a la máquina: queda exento del
+    # redirect a HTTPS para no romper el chequeo de salud.
+    SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
+    SECURE_REDIRECT_EXEMPT = [r"^healthz/?$"]
+    SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=3600)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
 # Configuracion del CDN (CloudFront, dominio publico de R2, MinIO...)
 AWS_CLOUDFRONT_DOMAIN = env.str("AWS_CLOUDFRONT_DOMAIN", default="").strip()
 
@@ -350,20 +368,31 @@ MEDIA_LOCATION = "media"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# La media pública vive en el object store; los estáticos del admin los sirve
+# WhiteNoise desde la imagen. Subirlos al bucket en cada arranque demoraba más
+# de un minuto y el healthcheck del despliegue lo castiga; `STATIC_USE_S3=True`
+# vuelve al CDN si algún día hace falta.
+STATIC_USE_S3 = env.bool("STATIC_USE_S3", default=False)
+
 if USE_S3:
-    STATIC_URL = public_base_url(
-        STATIC_PUBLIC_BASE_URL, AWS_CLOUDFRONT_DOMAIN, AWS_S3_CUSTOM_DOMAIN, STATIC_LOCATION
-    )
-    STATICFILES_STORAGE = "core.storage_backends.StaticStorage"
     MEDIA_URL = public_base_url(
         MEDIA_PUBLIC_BASE_URL, AWS_CLOUDFRONT_DOMAIN, AWS_S3_CUSTOM_DOMAIN, MEDIA_LOCATION
     )
     DEFAULT_FILE_STORAGE = "core.storage_backends.PublicMediaStorage"
 else:
-    STATIC_URL = "/static/"
-    STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
     MEDIA_URL = "/media/"
     DEFAULT_FILE_STORAGE = "django.core.files.storage.FileSystemStorage"
+
+if USE_S3 and STATIC_USE_S3:
+    STATIC_URL = public_base_url(
+        STATIC_PUBLIC_BASE_URL, AWS_CLOUDFRONT_DOMAIN, AWS_S3_CUSTOM_DOMAIN, STATIC_LOCATION
+    )
+    STATICFILES_STORAGE = "core.storage_backends.StaticStorage"
+else:
+    # CompressedStaticFilesStorage no usa manifest: si falta una referencia no
+    # rompe el arranque, solo sirve el archivo sin comprimir.
+    STATIC_URL = "/static/"
+    STATICFILES_STORAGE = "whitenoise.storage.CompressedStaticFilesStorage"
 
 # Host que django-storages usa para `.url()` de los storage: sale de la base
 # pública ya compuesta, así un proveedor con endpoint propio (R2, MinIO) no
@@ -385,8 +414,9 @@ if _provider_problem:
 if not DEBUG:
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = env("EMAIL_HOST")
-    EMAIL_PORT = env("EMAIL_PORT")
+    EMAIL_PORT = env.int("EMAIL_PORT", default=587)
     EMAIL_HOST_USER = env("EMAIL_HOST_USER")
     EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
-    EMAIL_USE_TLS = env("EMAIL_USE_TLS") == "True"
-    DEFAULT_FROM_EMAIL = "Blog <no-reply@localhost>"
+    EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+    EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
+    DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", default=EMAIL_HOST_USER)
