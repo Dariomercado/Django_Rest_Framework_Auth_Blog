@@ -12,7 +12,7 @@ export default function Document() {
       <Head>
         <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
       </Head>
-      <body className="antialiased">
+      <body className="bg-white text-gray-900 antialiased dark:bg-dark-main dark:text-dark-txt">
         <Main />
         <NextScript />
       </body>

@@ -40,10 +40,26 @@ export default function usePosts({ username, showFeatured, categories, searchBy 
         };
 
         const res = await fetchPosts(fetchPostsData);
+
+        // Sin payload (red caida, 500, visitante sin permisos) el listado queda
+        // vacio y terminado, sin toast rojo: es el estado esperado, no una
+        // falla para el usuario.
+        if (!res) {
+          setPosts([]);
+          setCount(0);
+          setNextUrl('');
+          return;
+        }
+
         if (res.status === 200) {
           setPosts(res.results);
           setCount(res.count);
           setNextUrl(res.next);
+        } else if (res.status === 404) {
+          // La API responde 404 cuando no hay posts: listado vacio.
+          setPosts([]);
+          setCount(0);
+          setNextUrl('');
         }
       } catch (err) {
         ToastError('Error fetching posts');
@@ -87,6 +103,13 @@ export default function usePosts({ username, showFeatured, categories, searchBy 
         };
 
         const res = await fetchPosts(fetchPostsData);
+
+        // Sin payload no hay mas paginas para agregar: se deja el listado como
+        // esta, sin toast rojo por una respuesta vacia esperada.
+        if (!res) {
+          return;
+        }
+
         if (res.status === 200) {
           setPosts([...posts, ...res.results]);
           setCount(res.count);

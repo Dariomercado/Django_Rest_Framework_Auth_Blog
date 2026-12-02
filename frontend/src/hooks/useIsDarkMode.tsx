@@ -2,7 +2,9 @@ import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 
 const useIsDarkMode = () => {
-  const { theme } = useTheme();
+  // `theme` puede ser 'system': comparar solo contra 'dark' da falso aunque
+  // el sistema este en oscuro. `resolvedTheme` es el tema que se aplica.
+  const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState<boolean>(false);
   const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
 
@@ -11,12 +13,12 @@ const useIsDarkMode = () => {
     setMounted(true);
   }, []);
 
-  // Este efecto actualiza el valor booleano si el tema es oscuro
+  // Este efecto actualiza el valor booleano con el tema resuelto
   useEffect(() => {
     if (mounted) {
-      setIsDarkMode(theme === 'dark');
+      setIsDarkMode(resolvedTheme === 'dark');
     }
-  }, [theme, mounted]);
+  }, [resolvedTheme, mounted]);
 
   return isDarkMode;
 };

@@ -2,14 +2,22 @@ from celery import shared_task
 
 import logging
 
-import redis
-from django.conf import settings
+from django_redis import get_redis_connection
 
 from .models import PostAnalytics, Post, CategoryAnalytics, Category
 
 logger = logging.getLogger(__name__)
 
-redis_client = redis.StrictRedis(host=settings.REDIS_HOST, port=6379, db=0)
+
+def _redis_client():
+    """Conexion Redis configurada, la misma que usa el cache.
+
+    Antes se armaba `StrictRedis(host=REDIS_HOST, port=6379, db=0)`, sin TLS ni
+    contraseña: contra Upstash no conectaba nunca. `get_redis_connection` toma
+    `REDIS_URL` con su esquema, TLS y credenciales.
+    """
+    return get_redis_connection("default")
+
 
 @shared_task
 def increment_post_impressions(post_id):
@@ -43,7 +51,15 @@ def sync_impressions_to_db():
     """
     Sincronizar las impresiones almacenadas en redis con la base de datos
     """
-    keys = list(redis_client.scan_iter("post:impressions:*"))
+    try:
+        redis_client = _redis_client()
+        keys = list(redis_client.scan_iter("post:impressions:*"))
+    except Exception as error:
+        # Sin Redis accesible la tarea no tiene nada que sincronizar: se avisa
+        # y termina, en lugar de dejar la excepcion para el worker.
+        logger.warning(f"No se pudieron leer las impresiones desde Redis: {str(error)}")
+        return
+
     for key in keys:
         try:
             post_id = key.decode("utf-8").split(":")[-1]
@@ -82,7 +98,15 @@ def sync_category_impressions_to_db():
     """
     Sincronizar las impresiones almacenadas en redis con la base de datos
     """
-    keys = list(redis_client.scan_iter("category:impressions:*"))
+    try:
+        redis_client = _redis_client()
+        keys = list(redis_client.scan_iter("category:impressions:*"))
+    except Exception as error:
+        logger.warning(
+            f"No se pudieron leer las impresiones de categorias desde Redis: {str(error)}"
+        )
+        return
+
     for key in keys:
         try:
             # Decodificar y extraer el ID de la categoría desde la clave Redis

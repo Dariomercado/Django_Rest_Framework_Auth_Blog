@@ -89,14 +89,18 @@ export default function PostsList({ posts, loading, title, description }: Compon
 
   if (loading) {
     return (
-      <div className="bg-white py-24 sm:py-28">
+      <div className="bg-white py-24 dark:bg-dark-main sm:py-28">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           {title !== '' && (
             <div className="mx-auto text-left">
-              <h2 className="text-balance text-2xl font-semibold tracking-tight text-gray-900 sm:text-3xl">
+              <h2 className="text-balance text-2xl font-semibold tracking-tight text-gray-900 dark:text-white sm:text-3xl">
                 {title}
               </h2>
-              {description !== '' && <p className="mt-2 text-lg/8 text-gray-600">{description}</p>}
+              {description !== '' && (
+                <p className="mt-2 text-lg/8 text-gray-600 dark:text-dark-txt-secondary">
+                  {description}
+                </p>
+              )}
             </div>
           )}
 
@@ -119,7 +123,9 @@ export default function PostsList({ posts, loading, title, description }: Compon
             <h2 className="text-balance text-2xl font-semibold tracking-tight text-gray-900 sm:text-3xl dark:text-white">
               {title}
             </h2>
-            {description !== '' && <p className="mt-2 text-lg/8 text-gray-600">{description}</p>}
+            {description !== '' && (
+              <p className="mt-2 text-lg/8 text-gray-600 dark:text-dark-txt-secondary">{description}</p>
+            )}
           </div>
         )}
 
