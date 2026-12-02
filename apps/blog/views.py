@@ -1,19 +1,24 @@
 from rest_framework_api.views import StandardAPIView
 from rest_framework.exceptions import NotFound, APIException, ValidationError
 from rest_framework import permissions, status
-from django.conf import settings
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
-from django.core.cache import cache
 from django.db.models import Q, F, Prefetch, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
-import redis
+from django_redis import get_redis_connection
 from pprint import pprint
 from bs4 import BeautifulSoup
 
+import logging
 
-from core.cache_utils import delete_pattern
+from core.cache_utils import (
+    cache_delete,
+    cache_get,
+    cache_set,
+    delete_pattern,
+    log_failure_once,
+)
 from core.permissions import HasValidAPIKey
 from apps.media.keys import clean_metadata, clean_upload_key
 from .models import (
@@ -40,7 +45,26 @@ import uuid
 from django.utils.text import slugify
 
 
-redis_client = redis.StrictRedis(host=settings.REDIS_HOST, port=6379, db=0)
+logger = logging.getLogger(__name__)
+
+
+def _increment_impressions(key_prefix, objects):
+    """Incrementa los contadores `<key_prefix>:<id>` de cada objeto.
+
+    Usa la misma conexion Redis que el cache (`get_redis_connection`), asi que
+    respeta `REDIS_URL` con su TLS y contraseña. El cliente anterior armaba
+    `StrictRedis(host=settings.REDIS_HOST, port=6379, db=0)` y en produccion no
+    conectaba nunca.
+
+    Es best-effort: un contador caido se avisa una sola vez y el listado sigue
+    respondiendo. Antes, un `incr` fallido tumbaba el endpoint.
+    """
+    try:
+        client = get_redis_connection("default")
+        for obj in objects:
+            client.incr(f"{key_prefix}:{obj.id}")
+    except Exception as error:
+        log_failure_once("incr", error)
 
 
 class CategoriesListView(StandardAPIView):
@@ -216,8 +240,9 @@ class PostAuthorViews(StandardAPIView):
                     order=order,
                 )
 
-        except Exception as e:
-            return self.error(f"An error occurred: {str(e)}")
+        except Exception:
+            logger.exception("Fallo la creacion del post del autor %s", user.username)
+            return self.error("An error occurred while creating the post")
         
         return self.response(
             f"Post '{post.title}' created successfully. It will be showed in a few minutes",
@@ -359,7 +384,7 @@ class PostAuthorViews(StandardAPIView):
         Invalida el cache del post.
         """
         cache_key = f"post_detail:{slug}"
-        cache.delete(cache_key)
+        cache_delete(cache_key)
 
 
 class PostListView(StandardAPIView):
@@ -378,13 +403,12 @@ class PostListView(StandardAPIView):
 
             # Construir clave de cache para resultados paginados
             cache_key = f"post_list:{search}:{sorting}:{ordering}:{author}:{categories}:{is_featured}:{page}"
-            cached_posts = cache.get(cache_key)
+            cached_posts = cache_get(cache_key)
             if cached_posts:
                 # Serializar los datos del caché
                 serialized_posts = PostListSerializer(cached_posts, many=True).data
                 # Incrementar impresiones en Redis para los posts del caché
-                for post in cached_posts:
-                    redis_client.incr(f"post:impressions:{post.id}")  # Usar `post.id`
+                _increment_impressions("post:impressions", cached_posts)
                 return self.paginate(request, serialized_posts)
 
             # Consulta inicial optimizada con nombres de anotación únicos
@@ -453,20 +477,20 @@ class PostListView(StandardAPIView):
             # if ordering:
 
             # Guardar los objetos en el caché
-            cache.set(cache_key, posts, timeout=60 * 5)
+            cache_set(cache_key, posts, timeout=60 * 5)
 
             # Serializar los datos para la respuesta
             serialized_posts = PostListSerializer(posts, many=True).data
 
             # Incrementar impresiones en Redis
-            for post in posts:
-                redis_client.incr(f"post:impressions:{post.id}")  # Usar `post.id`
+            _increment_impressions("post:impressions", posts)
 
             return self.paginate(request, serialized_posts)
-        except NotFound as e:
+        except NotFound:
             return self.response([], status=status.HTTP_404_NOT_FOUND)
-        except Exception as e:
-            raise APIException(detail=f"An unexpected error occurred: {str(e)}")
+        except Exception:
+            logger.exception("Fallo el listado de posts")
+            raise APIException(detail="An unexpected error occurred")
 
 
 class PostDetailView(StandardAPIView):
@@ -483,22 +507,19 @@ class PostDetailView(StandardAPIView):
         try:
             # Verificar si los datos están en caché
             cache_key = f"post_detail:{slug}"
-            cached_post = cache.get(cache_key)
+            cached_post = cache_get(cache_key)
             if cached_post:
                 serialized_post = PostSerializer(cached_post, context={'request': request}).data
                 self._register_view_interaction(cached_post, ip_address, user)
                 return self.response(serialized_post)
 
             # Si no está en caché, obtener el post de la base de datos
-            try:
-                post = Post.objects.get(slug=slug)
-            except Post.DoesNotExist:
-                raise NotFound(f"Post {slug} does not exist.")
+            post = Post.objects.get(slug=slug)
 
             serialized_post = PostSerializer(post, context={'request': request}).data
 
             # Guardar en el caché
-            cache.set(cache_key, post, timeout=60 * 5)
+            cache_set(cache_key, post, timeout=60 * 5)
 
             # Registrar interaccion
             self._register_view_interaction(post, ip_address, user)
@@ -506,8 +527,12 @@ class PostDetailView(StandardAPIView):
 
         except Post.DoesNotExist:
             raise NotFound(detail="The requested post does not exist")
-        except Exception as e:
-            raise APIException(detail=f"An unexpected error occurred: {str(e)}")
+        except APIException:
+            # Un 404 o un 400 ya tiene su contrato: convertirlo en 500 lo rompe.
+            raise
+        except Exception:
+            logger.exception("Fallo el detalle del post %s", slug)
+            raise APIException(detail="An unexpected error occurred")
 
         return self.response(serialized_post)
 
@@ -561,9 +586,12 @@ class IncrementPostClickView(StandardAPIView):
         
         try:
             post_analytics, created = PostAnalytics.objects.get_or_create(post=post)
-            post_analytics.increment_click()
-        except Exception as e:
-            raise APIException(detail=f"An error ocurred while updating post analytics: {str(e)}")
+            # `PostAnalytics` no tiene `increment_click`: su unica puerta es
+            # `increment_metric`, igual que en el detalle del post.
+            post_analytics.increment_metric("clicks")
+        except Exception:
+            logger.exception("Fallo el incremento de clics del post %s", post.slug)
+            raise APIException(detail="An error ocurred while updating post analytics")
 
         return self.response({
             "message": "Click incremented successfully",
@@ -586,13 +614,12 @@ class CategoryListView(StandardAPIView):
 
             # Construir clave de cache para resultados paginados
             cache_key = f"category_list:{page}:{ordering}:{sorting}:{search}:{parent_slug}"
-            cached_categories = cache.get(cache_key)
+            cached_categories = cache_get(cache_key)
             if cached_categories:
                 # Serializar los datos del caché
                 serialized_categories = CategoryListSerializer(cached_categories, many=True).data
                 # Incrementar impresiones en Redis para los posts del caché
-                for category in cached_categories:
-                    redis_client.incr(f"category:impressions:{category.id}")  # Usar `post.id`
+                _increment_impressions("category:impressions", cached_categories)
                 return self.paginate(request, serialized_categories)
 
             # Consulta inicial optimizada
@@ -634,18 +661,18 @@ class CategoryListView(StandardAPIView):
                     posts = posts.order_by("-name")
 
             # Guardar los objetos en el caché
-            cache.set(cache_key, categories, timeout=60 * 5)
+            cache_set(cache_key, categories, timeout=60 * 5)
 
             # Serializacion
             serialized_categories = CategoryListSerializer(categories, many=True).data
 
             # Incrementar impresiones en Redis
-            for category in categories:
-                redis_client.incr(f"category:impressions:{category.id}")
+            _increment_impressions("category:impressions", categories)
 
             return self.paginate(request, serialized_categories)
-        except Exception as e:
-                raise APIException(detail=f"An unexpected error occurred: {str(e)}")
+        except Exception:
+            logger.exception("Fallo el listado de categorias")
+            raise APIException(detail="An unexpected error occurred")
 
 
 class CategoryDetailView(StandardAPIView):
@@ -663,13 +690,12 @@ class CategoryDetailView(StandardAPIView):
             
             # Construir cache
             cache_key = f"category_posts:{slug}:{page}"
-            cached_posts = cache.get(cache_key)
+            cached_posts = cache_get(cache_key)
             if cached_posts:
                 # Serializar los datos del caché
                 serialized_posts = PostListSerializer(cached_posts, many=True).data
                 # Incrementar impresiones en Redis para los posts del caché
-                for post in cached_posts:
-                    redis_client.incr(f"post:impressions:{post.id}")  # Usar `post.id`
+                _increment_impressions("post:impressions", cached_posts)
                 return self.paginate(request, serialized_posts)
 
             # Obtener la categoria por slug
@@ -684,18 +710,20 @@ class CategoryDetailView(StandardAPIView):
                 raise NotFound(detail=f"No posts found for category '{category.name}'")
             
             # Guardar los objetos en el caché
-            cache.set(cache_key, posts, timeout=60 * 5)
+            cache_set(cache_key, posts, timeout=60 * 5)
 
             # Serializar los posts
             serialized_posts = PostListSerializer(posts, many=True).data
 
             # Incrementar impresiones en Redis
-            for post in posts:
-                redis_client.incr(f"post:impressions:{post.id}")
+            _increment_impressions("post:impressions", posts)
 
             return self.paginate(request, serialized_posts)
-        except Exception as e:
-            raise APIException(detail=f"An unexpected error occurred: {str(e)}")
+        except APIException:
+            raise
+        except Exception:
+            logger.exception("Fallo el listado de posts de la categoria %s", slug)
+            raise APIException(detail="An unexpected error occurred")
 
 
 class IncrementCategoryClickView(StandardAPIView):
@@ -715,8 +743,11 @@ class IncrementCategoryClickView(StandardAPIView):
         try:
             category_analytics, created = CategoryAnalytics.objects.get_or_create(category=category)
             category_analytics.increment_click()
-        except Exception as e:
-            raise APIException(detail=f"An error ocurred while updating category analytics: {str(e)}")
+        except Exception:
+            logger.exception(
+                "Fallo el incremento de clics de la categoria %s", category.slug
+            )
+            raise APIException(detail="An error ocurred while updating category analytics")
 
         return self.response({
             "message": "Click incremented successfully",
@@ -737,7 +768,7 @@ class ListPostCommentsView(StandardAPIView):
         
         # Definir clave cache
         cache_key = f"post_comments:{post_slug}:{page}"
-        cached_comments = cache.get(cache_key)
+        cached_comments = cache_get(cache_key)
         if cached_comments:
             return self.paginate(request, cached_comments)
         
@@ -753,12 +784,12 @@ class ListPostCommentsView(StandardAPIView):
 
         # Guardar clave en el índice
         cache_index_key = f"post_comments_cache_keys:{post_slug}"
-        cache_keys = cache.get(cache_index_key, [])
+        cache_keys = cache_get(cache_index_key, [])
         cache_keys.append(cache_key)
-        cache.set(cache_index_key, cache_keys, timeout=60 * 5)
+        cache_set(cache_index_key, cache_keys, timeout=60 * 5)
 
         # Almacenar los datos en caché
-        cache.set(cache_key, serialized_comments, timeout=60 * 5)
+        cache_set(cache_key, serialized_comments, timeout=60 * 5)
 
         return self.paginate(request, serialized_comments)
 
@@ -878,26 +909,26 @@ class PostCommentViews(StandardAPIView):
         """
         # definir clave cache
         cache_index_key = f"post_comments_cache_keys:{post_slug}"
-        cache_keys = cache.get(cache_index_key, [])
+        cache_keys = cache_get(cache_index_key, [])
 
         # Eliminar cada clave almacenada en el indice
         for key in cache_keys:
-            cache.delete(key)
+            cache_delete(key)
 
         # Limpiar el indice de claves
-        cache.delete(cache_index_key)
+        cache_delete(cache_index_key)
 
     def _invalidate_comment_replies_cache(self, comment_id):
         """
         Invalida todas las claves de caché relacionadas con las respuestas de un comentario.
         """
         cache_index_key = f"comment_replies_cache_keys:{comment_id}"
-        cache_keys = cache.get(cache_index_key, [])
+        cache_keys = cache_get(cache_index_key, [])
 
         for key in cache_keys:
-            cache.delete(key)
+            cache_delete(key)
 
-        cache.delete(cache_index_key)
+        cache_delete(cache_index_key)
 
 
 class ListCommentRepliesView(StandardAPIView):
@@ -913,7 +944,7 @@ class ListCommentRepliesView(StandardAPIView):
         
         # Definir la clave cache
         cache_key = f"comment_replies:{comment_id}:{page}"
-        cached_replies = cache.get(cache_key)
+        cached_replies = cache_get(cache_key)
         if cached_replies:
             return self.paginate(request, cached_replies)
         
@@ -933,7 +964,7 @@ class ListCommentRepliesView(StandardAPIView):
         self._register_comment_reply_cache_key(comment_id, cache_key)
 
         # Guardar las respuestas en el caché
-        cache.set(cache_key, serialized_replies, timeout=60 * 5)
+        cache_set(cache_key, serialized_replies, timeout=60 * 5)
 
         return self.paginate(request, serialized_replies)
     
@@ -942,10 +973,10 @@ class ListCommentRepliesView(StandardAPIView):
         Registrar claves de caché relacionadas con las respuestas de un comentario.
         """
         cache_index_key = f"comment_replies_cache_keys:{comment_id}"
-        cache_keys = cache.get(cache_index_key, [])
+        cache_keys = cache_get(cache_index_key, [])
         if cache_key not in cache_keys:
             cache_keys.append(cache_key)
-        cache.set(cache_index_key, cache_keys, timeout=60 * 5)
+        cache_set(cache_index_key, cache_keys, timeout=60 * 5)
 
     
 class CommentReplyViews(StandardAPIView):
@@ -1002,12 +1033,12 @@ class CommentReplyViews(StandardAPIView):
         Invalida todas las claves de caché relacionadas con las respuestas de un comentario.
         """
         cache_index_key = f"comment_replies_cache_keys:{comment_id}"
-        cache_keys = cache.get(cache_index_key, [])
+        cache_keys = cache_get(cache_index_key, [])
 
         for key in cache_keys:
-            cache.delete(key)
+            cache_delete(key)
 
-        cache.delete(cache_index_key)
+        cache_delete(cache_index_key)
 
 
 class PostLikeViews(StandardAPIView):

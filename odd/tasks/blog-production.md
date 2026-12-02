@@ -40,7 +40,7 @@ Local: `docker compose up -d`. Media en S3 + CloudFront (no cambia).
 | T6 | Build de producción del frontend contra la API pública | S1, S2 | **hecho · `1a66871`** |
 | T7 | Cuentas y secretos: Neon, Upstash, Brevo, Fly y Vercel | S2, S3, S4 | **hecho** |
 | T8 | Migraciones, datos y superusuario en producción | S1 | **datos hechos** |
-| T9 | Verificación end-to-end en el dominio público | S1-S6 | parent + verify |
+| T9 | Verificación end-to-end en el dominio público | S1-S6 | **en curso** |
 
 ## Log
 
@@ -87,3 +87,9 @@ Local: `docker compose up -d`. Media en S3 + CloudFront (no cambia).
   - **Tres defectos que sólo aparecieron al desplegar**, todos corregidos en código: `cache.keys()` emitía `KEYS` (bloqueado por ACL en Upstash, devolvía 500 al crear o editar un post), el healthcheck HTTP chocaba con `ALLOWED_HOSTS` por el `Host` interno (pasó a TCP) y `frontend/node_modules` entraba al contexto de build (816 MB).
   - **Secretos**: 24 variables en Fly. La clave `AWS_ACCESS_KEY_ID` se había pegado incompleta y el síntoma fue `InvalidClientTokenId`, no 403 — vale como diagnóstico futuro.
   - **Pendiente**: superusuario de producción (lo crea el usuario) y el frontend en Vercel (`blog-dariodev.vercel.app`), con las 9 variables ya cargadas y esperando el primer build.
+
+- **L9** — Frontend publicado y primer estado real del sitio (2026-12-01, fin de jornada).
+  - **Vercel**: proyecto `blog-dariodev`, root `frontend`, 9 variables cargadas. El primer `fly`-style deploy que hizo Vercel **bloqueó el build por seguridad**: Next 15.0.3 está afectado por **CVE-2025-66478 (React2Shell)**, RCE crítico en React Server Components. Se subió a **15.0.8** (mismo minor, por encima del 15.0.5 que pide el advisory para 15.0.x, compatible con el React 19 RC del proyecto) y se eliminó `yarn.lock`, que hacía que Vercel ignorara el `.npmrc` con `legacy-peer-deps`. Preview verde y mergeado; `main = 2a04efae`.
+  - **Sitio**: `https://blog-dariodev.vercel.app` responde 200 y renderiza. El superusuario de producción existe (`dadidev98`).
+  - **Bloqueante detectado en la verificación**: el proxy de Next hacia la API devuelve `this user has no permissions to run the 'set' command`. Diagnóstico desde la máquina: `GET` funciona y `SET` está denegado → en `REDIS_URL` quedó el **Readonly Token** de Upstash. Con `GET` andando el `PING` y el seed pasaron sin síntoma, porque el seed sólo borra claves cuando existen. **Fix de un comando**: reemplazar el token por el de escritura y redeployar no hace falta (los secretos se aplican al reiniciar).
+  - **Pendiente para la próxima**: corregir el token de Redis, revisar los detalles de UI que el usuario vio, y la verificación end-to-end completa (login con OTP real, subida de foto de perfil desde el sitio).

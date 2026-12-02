@@ -52,6 +52,13 @@ wait "${BOOTSTRAP_PID}"
 python manage.py collectstatic --noinput &
 BOOTSTRAP_PID=$!
 wait "${BOOTSTRAP_PID}"
+
+# El link del correo de activacion sale del dominio de `django.contrib.sites`,
+# que arranca en `example.com`. Se aplica en cada arranque para que la fila
+# siga a SITE_DOMAIN y no a un dato cargado a mano en cada base.
+python manage.py sync_site &
+BOOTSTRAP_PID=$!
+wait "${BOOTSTRAP_PID}"
 BOOTSTRAP_PID=""
 
 if [ "${RUN_CELERY:-1}" = "1" ]; then

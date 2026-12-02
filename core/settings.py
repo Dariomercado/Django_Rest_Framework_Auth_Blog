@@ -36,6 +36,15 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS")
 
 SITE_ID = 1
 
+# Dominio publico del sitio: el frontend, que es donde vive la pagina de
+# activacion. `django.contrib.sites` arranca con `example.com` (dominio de
+# reserva de la IANA) y Djoser arma el link absoluto del correo de activacion
+# con `get_current_site(request).domain`, asi que sin esto el correo lleva a un
+# dominio que no es nuestro. Lo aplica `python manage.py sync_site`, que corre
+# en el arranque del contenedor.
+SITE_DOMAIN = env.str("SITE_DOMAIN", default="")
+SITE_NAME = env.str("SITE_NAME", default="")
+
 DJANGO_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',

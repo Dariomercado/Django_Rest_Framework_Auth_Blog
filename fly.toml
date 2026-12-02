@@ -17,6 +17,10 @@ primary_region = "gru"
   # nada. Poner "1" el día que exista una tarea real.
   RUN_CELERY = "0"
   CELERY_CONCURRENCY = "1"
+  # Dominio publico del sitio (el frontend): lo usa el correo de activacion
+  # para armar el link. Lo aplica `manage.py sync_site` en el arranque.
+  SITE_DOMAIN = "blog-dariodev.vercel.app"
+  SITE_NAME = "Blog de Dario"
 
 [http_service]
   internal_port = 8000
