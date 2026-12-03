@@ -186,3 +186,5 @@ yarn-error.log*
 
 # Artefacto de tsc / next build
 *.tsbuildinfo
+.vercel
+.env*
