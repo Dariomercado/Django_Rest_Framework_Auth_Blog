@@ -436,8 +436,8 @@ export default function Page() {
         <div className="">
           <div className="-ml-4 -mt-4 flex flex-wrap items-center justify-between sm:flex-nowrap">
             <div className="ml-4 mt-4">
-              <h3 className="text-base font-semibold text-gray-900">User Information</h3>
-              <p className="mt-1 text-sm text-gray-500">
+              <h3 className="text-base font-semibold text-gray-900 dark:text-dark-txt">User Information</h3>
+              <p className="mt-1 text-sm text-gray-500 dark:text-dark-txt-secondary">
                 This information will be displayed publicly so be careful what you share.
               </p>
             </div>
@@ -462,21 +462,21 @@ export default function Page() {
           </div>
         </div>
 
-        <dl className="mt-6 space-y-6 divide-y divide-gray-100 border-t border-gray-200 text-sm/6">
+        <dl className="mt-6 space-y-6 divide-y divide-gray-100 dark:divide-dark-border border-t border-gray-200 dark:border-dark-border text-sm/6">
           <div className="pt-6 sm:flex">
-            <dt className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">Username</dt>
+            <dt className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">Username</dt>
             <dd className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
               <EditText data={username} setData={setUsername} />
             </dd>
           </div>
           <div className="pt-6 sm:flex">
-            <dt className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">First Name</dt>
+            <dt className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">First Name</dt>
             <dd className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
               <EditText data={firstName} setData={setFirstName} />
             </dd>
           </div>
           <div className="pt-6 sm:flex">
-            <dt className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">Last Name</dt>
+            <dt className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">Last Name</dt>
             <dd className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
               <EditText data={lastName} setData={setLastName} />
             </dd>
@@ -485,12 +485,12 @@ export default function Page() {
       </div>
 
       <div>
-        <h2 className="text-base/7 font-semibold text-gray-900">Profile</h2>
-        <p className="mt-1 text-sm/6 text-gray-500">
+        <h2 className="text-base/7 font-semibold text-gray-900 dark:text-dark-txt">Profile</h2>
+        <p className="mt-1 text-sm/6 text-gray-500 dark:text-dark-txt-secondary">
           Your public profile information to let the world know more about you.
         </p>
 
-        <ul className="mt-6 divide-y divide-gray-100 border-t border-gray-200 text-sm/6">
+        <ul className="mt-6 divide-y divide-gray-100 dark:divide-dark-border border-t border-gray-200 dark:border-dark-border text-sm/6">
           <li className="py-6">
             <EditImage
               onLoad={onLoadProfilePicture}
@@ -514,61 +514,61 @@ export default function Page() {
             <EditRichText title="Biography" data={biography} setData={setBiography} />
           </li>
           <li className="py-6 sm:flex">
-            <h4 className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">Birthday</h4>
+            <h4 className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">Birthday</h4>
             <div className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
               <EditDate useTime={false} data={birthday} setData={setBirthDay} />
             </div>
           </li>
           <li className="py-6 sm:flex">
-            <h4 className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">Website</h4>
+            <h4 className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">Website</h4>
             <div className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
               <EditURL data={website} setData={setWebsite} />
             </div>
           </li>
           <li className="py-6 sm:flex">
-            <h4 className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">Instagram</h4>
+            <h4 className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">Instagram</h4>
             <div className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
               <EditURL data={instagram} setData={setInstagram} />
             </div>
           </li>
           <li className="py-6 sm:flex">
-            <h4 className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">Facebook</h4>
+            <h4 className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">Facebook</h4>
             <div className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
               <EditURL data={facebook} setData={setFacebook} />
             </div>
           </li>
           <li className="py-6 sm:flex">
-            <h4 className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">Threads</h4>
+            <h4 className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">Threads</h4>
             <div className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
               <EditURL data={threads} setData={setThreads} />
             </div>
           </li>
           <li className="py-6 sm:flex">
-            <h4 className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">LinkedIn</h4>
+            <h4 className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">LinkedIn</h4>
             <div className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
               <EditURL data={linkedin} setData={setLinkedin} />
             </div>
           </li>
           <li className="py-6 sm:flex">
-            <h4 className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">YouTube</h4>
+            <h4 className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">YouTube</h4>
             <div className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
               <EditURL data={youtube} setData={setYouTube} />
             </div>
           </li>
           <li className="py-6 sm:flex">
-            <h4 className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">TikTok</h4>
+            <h4 className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">TikTok</h4>
             <div className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
               <EditURL data={tiktok} setData={setTikTok} />
             </div>
           </li>
           <li className="py-6 sm:flex">
-            <h4 className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">Github</h4>
+            <h4 className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">Github</h4>
             <div className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
               <EditURL data={github} setData={setGitHub} />
             </div>
           </li>
           <li className="py-6 sm:flex">
-            <h4 className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">Gitlab</h4>
+            <h4 className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">Gitlab</h4>
             <div className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
               <EditURL data={gitlab} setData={setGitLab} />
             </div>
