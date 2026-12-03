@@ -133,14 +133,17 @@ class PostAuthorViews(StandardAPIView):
         Enlistar los posts de un autor
         """
         user = request.user
+        # `403 Forbidden` es el semantico correcto: el customer esta
+        # autenticado pero no autorizado. El frontend lo muestra como estado
+        # sin toast porque `usePostsAuthor` lo sabe traducir.
         if user.role == 'customer':
-            return self.error("You do not have permission to create posts")
+            return self.response(
+                "You do not have permission to view or create posts", status=status.HTTP_403_FORBIDDEN
+            )
         
         posts = Post.objects.filter(user=user)
-
-        if not posts.exists():
-            raise NotFound(detail="No posts found.")
-        
+        # Un autor nuevo sin publicaciones es un estado normal, no un error:
+        # el listado vacio llega con 200 y el frontend no muestra un toast.
         serialized_posts = PostListSerializer(posts, many=True).data
 
         return self.paginate(request, serialized_posts)

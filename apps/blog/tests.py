@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 from rest_framework import status
 
 
+from django.contrib.auth import get_user_model
 from core.cache_utils import cache_delete, cache_get, cache_set, delete_pattern
 from .models import Category, Post, PostAnalytics, PostView, Heading
 
@@ -508,6 +509,101 @@ INTERNAL_ERROR_DETAIL = (
 COUNTER_ERROR = (
     "Error 111 connecting to blog_w_authentication_django_redis:6379. Connection refused."
 )
+
+
+class PostAuthorListViewTest(TestCase):
+    """El listado de posts del propio autor tolera el estado vacio.
+
+    El frontend (`usePostsAuthor`) solo pinta el listado sin toast si la
+    respuesta HTTP lo permite: un 404 de "no posts" o un 403 de customer
+    rompen la UX al ver su perfil sin publicaciones.
+    """
+
+    def setUp(self):
+        self.client = APIClient()
+        self.api_key = settings.VALID_API_KEYS[0]
+        self.category = Category.objects.create(name="Data", slug="data")
+        self.author = get_user_model().objects.create_user(
+            username="autor-lista",
+            email="autor-lista@example.com",
+            password="x",
+            first_name="Autor",
+            last_name="Lista",
+            role="editor",
+        )
+        self.customer = get_user_model().objects.create_user(
+            username="cliente-lista",
+            email="cliente-lista@example.com",
+            password="x",
+            first_name="Cliente",
+            last_name="Lista",
+            role="customer",
+        )
+
+    def test_empty_list_returns_empty_200_for_editor(self):
+        """Un editor sin posts ve su listado vacio con 200, no un 404."""
+        self.client.force_authenticate(user=self.author)
+
+        response = self.client.get(
+            "/api/blog/post/author/",
+            HTTP_API_KEY=self.api_key,
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.json()
+        self.assertTrue(data["success"])
+        self.assertEqual(data["count"], 0)
+        self.assertEqual(data["results"], [])
+
+    def test_customer_gets_a_forbidden_error(self):
+        """Un customer recibe 403 con el mensaje de permisos, no un 500."""
+        self.client.force_authenticate(user=self.customer)
+
+        response = self.client.get(
+            "/api/blog/post/author/",
+            HTTP_API_KEY=self.api_key,
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_only_own_posts_are_listed(self):
+        other = get_user_model().objects.create_user(
+            username="otro-autor",
+            email="otro-autor@example.com",
+            password="x",
+            first_name="Otro",
+            last_name="Autor",
+            role="editor",
+        )
+        Post.objects.create(
+            user=other,
+            title="Post ajeno",
+            description="no es mio",
+            content="<p>xyz</p>",
+            slug="post-ajeno",
+            category=self.category,
+            status="published",
+        )
+        mine = Post.objects.create(
+            user=self.author,
+            title="Post mio",
+            description="si es mio",
+            content="<p>abc</p>",
+            slug="post-mio",
+            category=self.category,
+            status="published",
+        )
+        self.client.force_authenticate(user=self.author)
+
+        response = self.client.get(
+            "/api/blog/post/author/",
+            HTTP_API_KEY=self.api_key,
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.json()
+        self.assertEqual(data["count"], 1)
+        self.assertEqual(data["results"][0]["slug"], mine.slug)
 
 
 @override_settings(CACHES=LOCMEM_CACHES)
