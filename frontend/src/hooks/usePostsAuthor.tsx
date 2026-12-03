@@ -27,10 +27,32 @@ export default function usePostsAuthor({ isOwner }: ComponentProps) {
         };
 
         const res = await fetchAuthorPosts(fetchAuthorPostsData);
+
+        // Sin payload (red caida, 500) el listado queda vacio, sin toast:
+        // `fetchAuthorPosts` devuelve null en esos casos.
+        if (!res) {
+          setPosts([]);
+          setCount(0);
+          setNextUrl('');
+          return;
+        }
+
         if (res.status === 200) {
           setPosts(res.results);
           setCount(res.count);
           setNextUrl(res.next);
+        } else if (res.status === 404) {
+          // La API respondia 404 para "no posts": hoy ya no lo manda, pero
+          // se mantiene por compatibilidad con despliegues anteriores.
+          setPosts([]);
+          setCount(0);
+          setNextUrl('');
+        } else if (res.status === 403) {
+          // Un customer no puede listar ni crear posts: no es una falla,
+          // es su estado esperado. Listado vacio, sin toast.
+          setPosts([]);
+          setCount(0);
+          setNextUrl('');
         }
       } catch (err) {
         ToastError('Error fetching author posts');
@@ -67,7 +89,7 @@ export default function usePostsAuthor({ isOwner }: ComponentProps) {
         };
 
         const res = await fetchAuthorPosts(fetchAuthorPostsData);
-        if (res.status === 200) {
+        if (res && res.status === 200) {
           setPosts([...posts, ...res.results]);
           setCount(res.count);
           setNextUrl(res.next);
