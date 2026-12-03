@@ -12,28 +12,28 @@ export default function PostCardList({ post }: ComponentProps) {
   return (
     <article className="py-12">
       <div className="group relative max-w-xl">
-        <time dateTime={post?.updated_at} className="block text-sm/6 text-gray-600">
+        <time dateTime={post?.updated_at} className="block text-sm/6 text-gray-600 dark:text-dark-txt-secondary">
           {moment(post?.updated_at).fromNow()}
         </time>
-        <h2 className="mt-2 text-lg font-semibold text-gray-900 group-hover:text-gray-600">
+        <h2 className="mt-2 text-lg font-semibold text-gray-900 dark:text-dark-txt group-hover:text-gray-600 dark:group-hover:text-dark-txt-secondary dark:text-dark-txt-secondary">
           <Link href={`/blog/${post?.slug}`}>
             <span className="absolute inset-0" />
             {post?.title}
           </Link>
         </h2>
-        <p className="mt-4 text-sm/6 text-gray-600">{post?.description}</p>
+        <p className="mt-4 text-sm/6 text-gray-600 dark:text-dark-txt-secondary">{post?.description}</p>
       </div>
       <div className="mt-4 flex">
         <Link
           href={`/@/${post?.user?.username}`}
-          className="relative flex gap-x-2.5 text-sm/6 font-semibold text-gray-900"
+          className="relative flex gap-x-2.5 text-sm/6 font-semibold text-gray-900 dark:text-dark-txt"
         >
           <Image
             width={256}
             height={256}
             alt=""
             src={post?.user?.profile_picture?.url}
-            className="size-6 flex-none rounded-full bg-gray-50"
+            className="size-6 flex-none rounded-full bg-gray-50 dark:bg-dark-second"
           />
           {authorDisplayName(post?.user)}
         </Link>

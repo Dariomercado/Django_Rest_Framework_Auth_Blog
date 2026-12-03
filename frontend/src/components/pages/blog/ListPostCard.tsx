@@ -39,49 +39,49 @@ export default function ListPostCard({
             width={512}
             height={512}
             src={post?.thumbnail?.url}
-            className="absolute inset-0 size-full rounded-2xl bg-gray-50 object-cover"
+            className="absolute inset-0 size-full rounded-2xl bg-gray-50 dark:bg-dark-second object-cover"
           />
-          <div className="absolute inset-0 rounded-2xl ring-1 ring-inset ring-gray-900/10" />
+          <div className="absolute inset-0 rounded-2xl ring-1 ring-inset ring-gray-900/10 dark:ring-white/10" />
         </div>
       )}
       <div>
         <div className="flex items-center gap-x-4 text-xs">
-          <time dateTime={post?.updated_at} className="text-gray-500">
+          <time dateTime={post?.updated_at} className="text-gray-500 dark:text-dark-txt-secondary">
             {moment(post?.updated_at).fromNow()}
           </time>
           <Link
             href={`/category/${post?.category?.slug}`}
-            className="relative z-10 rounded-full bg-gray-50 px-3 py-1.5 font-medium text-gray-600 hover:bg-gray-100"
+            className="relative z-10 rounded-full bg-gray-50 dark:bg-dark-second px-3 py-1.5 font-medium text-gray-600 dark:text-dark-txt-secondary hover:bg-gray-100 dark:hover:bg-dark-third dark:hover:bg-dark-third dark:bg-dark-third"
           >
             {post?.category?.name}
           </Link>
         </div>
         <div className="group relative max-w-xl">
-          <h3 className="mt-3 text-lg/6 font-semibold text-gray-900 group-hover:text-gray-600">
+          <h3 className="mt-3 text-lg/6 font-semibold text-gray-900 dark:text-dark-txt group-hover:text-gray-600 dark:group-hover:text-dark-txt-secondary dark:text-dark-txt-secondary">
             <Link href={`/blog/${post?.slug}`}>
               <span className="absolute inset-0" />
               {post?.title}
             </Link>
           </h3>
-          <p className="mt-5 text-sm/6 text-gray-600">{post?.description}</p>
+          <p className="mt-5 text-sm/6 text-gray-600 dark:text-dark-txt-secondary">{post?.description}</p>
         </div>
-        <div className="mt-6 flex border-t border-gray-900/5 pt-6">
+        <div className="mt-6 flex border-t border-gray-900/5 dark:border-dark-border pt-6">
           <div className="relative flex items-center gap-x-4">
             <Image
               width={256}
               height={256}
               alt=""
               src={post?.user?.profile_picture?.url}
-              className="size-10 rounded-full bg-gray-50 object-cover"
+              className="size-10 rounded-full bg-gray-50 dark:bg-dark-second object-cover"
             />
             <div className="text-sm/6">
-              <p className="font-semibold text-gray-900">
+              <p className="font-semibold text-gray-900 dark:text-dark-txt">
                 <Link href={`/@/${post?.user?.username}`}>
                   <span className="absolute inset-0" />
                   {authorDisplayName(post?.user)}
                 </Link>
               </p>
-              <p className="text-gray-600">
+              <p className="text-gray-600 dark:text-dark-txt-secondary">
                 {post?.user?.role
                   ? post.user.role.charAt(0).toUpperCase() + post.user.role.slice(1)
                   : ''}
@@ -91,7 +91,7 @@ export default function ListPostCard({
           {isOwner && (
             <div className="ml-auto flex items-center space-x-4">
               {post?.status === 'draft' ? (
-                <span className="inline-flex items-center rounded-md bg-gray-50 px-2 py-1 text-xs font-medium text-gray-600 ring-1 ring-inset ring-gray-500/10">
+                <span className="inline-flex items-center rounded-md bg-gray-50 dark:bg-dark-second px-2 py-1 text-xs font-medium text-gray-600 dark:text-dark-txt-secondary ring-1 ring-inset ring-gray-500/10 dark:ring-dark-border">
                   Draft
                 </span>
               ) : (

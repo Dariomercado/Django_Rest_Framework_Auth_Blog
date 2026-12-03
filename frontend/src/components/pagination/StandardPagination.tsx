@@ -46,13 +46,13 @@ export default function StandardPagination({
   const visiblePages = pages.slice(start - 1, end);
 
   return (
-    <div className="dark:border-dark-second flex items-center justify-between border-t border-gray-200 py-3">
+    <div className="dark:border-dark-second flex items-center justify-between border-t border-gray-200 dark:border-dark-border py-3">
       <div className="flex flex-1 justify-between sm:hidden">
         <button
           type="button"
           onClick={previousNumber}
           disabled={isDataUndefined || currentPage === 1}
-          className="dark:border-dark-border dark:bg-dark-second dark:text-dark-txt-secondary relative inline-flex items-center rounded-l-md border border-gray-300 bg-white px-2 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50 focus:z-20"
+          className="dark:border-dark-border dark:bg-dark-second dark:text-dark-txt-secondary relative inline-flex items-center rounded-l-md border border-gray-300 bg-white dark:bg-dark-second px-2 py-2 text-sm font-medium text-gray-500 dark:text-dark-txt-secondary hover:bg-gray-50 dark:hover:bg-dark-second dark:bg-dark-second focus:z-20"
         >
           <span className="sr-only">Previous</span>
           <ChevronLeftIcon className="h-5 w-5" aria-hidden="true" />
@@ -61,7 +61,7 @@ export default function StandardPagination({
           type="button"
           onClick={nextNumber}
           disabled={data === undefined || currentPage * pageSize >= count}
-          className="dark:border-dark-border dark:bg-dark-second dark:text-dark-txt-secondary dark:hover:bg-dark-third relative inline-flex items-center rounded-r-md border border-gray-300 bg-white px-2 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50 focus:z-20"
+          className="dark:border-dark-border dark:bg-dark-second dark:text-dark-txt-secondary dark:hover:bg-dark-third relative inline-flex items-center rounded-r-md border border-gray-300 bg-white dark:bg-dark-second px-2 py-2 text-sm font-medium text-gray-500 dark:text-dark-txt-secondary hover:bg-gray-50 dark:hover:bg-dark-second dark:bg-dark-second focus:z-20"
         >
           <span className="sr-only">Next</span>
           <ChevronRightIcon className="h-5 w-5" aria-hidden="true" />
@@ -69,7 +69,7 @@ export default function StandardPagination({
       </div>
       <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
         <div>
-          <p className="dark:text-dark-txt-secondary text-sm text-gray-700">
+          <p className="dark:text-dark-txt-secondary text-sm text-gray-700 dark:text-dark-txt-secondary">
             Showing{' '}
             <span className="font-medium">
               {Number.isFinite(currentPage) && Number.isFinite(pageSize)
@@ -94,19 +94,18 @@ export default function StandardPagination({
               type="button"
               onClick={previousNumber}
               disabled={isDataUndefined || currentPage === 1}
-              className="dark:border-dark-border dark:bg-dark-second dark:text-dark-txt-secondary relative inline-flex items-center rounded-l-md border border-gray-300 bg-white px-2 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50 focus:z-20"
+              className="dark:border-dark-border dark:bg-dark-second dark:text-dark-txt-secondary relative inline-flex items-center rounded-l-md border border-gray-300 bg-white dark:bg-dark-second px-2 py-2 text-sm font-medium text-gray-500 dark:text-dark-txt-secondary hover:bg-gray-50 dark:hover:bg-dark-second dark:bg-dark-second focus:z-20"
             >
               <span className="sr-only">Previous</span>
               <ChevronLeftIcon className="h-5 w-5" aria-hidden="true" />
             </button>
-            {/* Current: "z-10 bg-indigo-50 border-indigo-500 text-indigo-600", Default: "bg-white border-gray-300 text-gray-500 hover:bg-gray-50" */}
+            {/* Current: "z-10 bg-indigo-50 border-indigo-500 text-indigo-600", Default: "bg-white dark:bg-dark-second border-gray-300 dark:border-dark-border text-gray-900 dark:text-dark-txt hover:bg-gray-50 dark:hover:bg-dark-third", Disabled: "text-gray-400 dark:text-dark-border" */}
             {visiblePages.map((page) => (
               <button
                 key={page}
                 type="button"
                 onClick={() => visitPage(page)}
-                style={{ color: currentPage === page ? 'gray' : 'black' }}
-                className="dark:border-dark-border dark:bg-dark-second dark:text-dark-txt-secondary dark:hover:bg-dark-third relative inline-flex items-center border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50 focus:z-20"
+                className="relative inline-flex items-center border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-second px-4 py-2 text-sm font-medium text-gray-900 dark:text-dark-txt hover:bg-gray-50 dark:hover:bg-dark-third focus:z-20"
               >
                 {page}
               </button>
@@ -115,7 +114,7 @@ export default function StandardPagination({
               type="button"
               onClick={nextNumber}
               disabled={isDataUndefined || currentPage * pageSize >= count}
-              className="dark:border-dark-border dark:bg-dark-second dark:text-dark-txt-secondary dark:hover:bg-dark-third relative inline-flex items-center rounded-r-md border border-gray-300 bg-white px-2 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50 focus:z-20"
+              className="dark:border-dark-border dark:bg-dark-second dark:text-dark-txt-secondary dark:hover:bg-dark-third relative inline-flex items-center rounded-r-md border border-gray-300 bg-white dark:bg-dark-second px-2 py-2 text-sm font-medium text-gray-500 dark:text-dark-txt-secondary hover:bg-gray-50 dark:hover:bg-dark-second dark:bg-dark-second focus:z-20"
             >
               <span className="sr-only">Next</span>
               <ChevronRightIcon className="h-5 w-5" aria-hidden="true" />

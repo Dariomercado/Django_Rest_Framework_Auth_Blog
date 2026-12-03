@@ -31,7 +31,7 @@ export default function Toolbar({ editor, maxTextLength }: ComponentProps) {
             e.preventDefault();
             editor.chain().focus().toggleBold().run();
           }}
-          className={`rounded-xl border p-2 ${editor?.isActive('bold') ? 'bg-gray-100' : 'hover:bg-gray-100'}`}
+          className={`rounded-xl border p-2 ${editor?.isActive('bold') ? 'bg-gray-100 dark:bg-dark-third' : 'hover:bg-gray-100 dark:hover:bg-dark-third dark:bg-dark-third'}`}
           type="button"
         >
           <Bold className="h-5 w-auto" />
@@ -41,7 +41,7 @@ export default function Toolbar({ editor, maxTextLength }: ComponentProps) {
             e.preventDefault();
             editor.chain().focus().toggleItalic().run();
           }}
-          className={`rounded-xl border p-2 ${editor?.isActive('italic') ? 'bg-gray-100' : 'hover:bg-gray-100'}`}
+          className={`rounded-xl border p-2 ${editor?.isActive('italic') ? 'bg-gray-100 dark:bg-dark-third' : 'hover:bg-gray-100 dark:hover:bg-dark-third dark:bg-dark-third'}`}
           type="button"
         >
           <Italic className="h-5 w-auto" />
@@ -51,7 +51,7 @@ export default function Toolbar({ editor, maxTextLength }: ComponentProps) {
             e.preventDefault();
             editor.chain().focus().toggleUnderline().run();
           }}
-          className={`rounded-xl border p-2 ${editor?.isActive('underline') ? 'bg-gray-100' : 'hover:bg-gray-100'}`}
+          className={`rounded-xl border p-2 ${editor?.isActive('underline') ? 'bg-gray-100 dark:bg-dark-third' : 'hover:bg-gray-100 dark:hover:bg-dark-third dark:bg-dark-third'}`}
           type="button"
         >
           <Underline className="h-5 w-auto" />
@@ -61,7 +61,7 @@ export default function Toolbar({ editor, maxTextLength }: ComponentProps) {
             e.preventDefault();
             editor.chain().focus().toggleStrike().run();
           }}
-          className={`rounded-xl border p-2 ${editor?.isActive('strike') ? 'bg-gray-100' : 'hover:bg-gray-100'}`}
+          className={`rounded-xl border p-2 ${editor?.isActive('strike') ? 'bg-gray-100 dark:bg-dark-third' : 'hover:bg-gray-100 dark:hover:bg-dark-third dark:bg-dark-third'}`}
           type="button"
         >
           <Strikethrough className="h-5 w-auto" />
@@ -71,7 +71,7 @@ export default function Toolbar({ editor, maxTextLength }: ComponentProps) {
             e.preventDefault();
             editor.chain().focus().toggleHeading({ level: 2 }).run();
           }}
-          className={`rounded-xl border p-2 ${editor?.isActive('heading', { level: 2 }) ? 'bg-gray-100' : 'hover:bg-gray-100'}`}
+          className={`rounded-xl border p-2 ${editor?.isActive('heading', { level: 2 }) ? 'bg-gray-100 dark:bg-dark-third' : 'hover:bg-gray-100 dark:hover:bg-dark-third dark:bg-dark-third'}`}
           type="button"
         >
           <Heading2 className="h-5 w-auto" />
@@ -81,7 +81,7 @@ export default function Toolbar({ editor, maxTextLength }: ComponentProps) {
             e.preventDefault();
             editor.chain().focus().toggleBulletList().run();
           }}
-          className={`rounded-xl border p-2 ${editor?.isActive('bulletList') ? 'bg-gray-100' : 'hover:bg-gray-100'}`}
+          className={`rounded-xl border p-2 ${editor?.isActive('bulletList') ? 'bg-gray-100 dark:bg-dark-third' : 'hover:bg-gray-100 dark:hover:bg-dark-third dark:bg-dark-third'}`}
           type="button"
         >
           <List className="h-5 w-auto" />
@@ -91,7 +91,7 @@ export default function Toolbar({ editor, maxTextLength }: ComponentProps) {
             e.preventDefault();
             editor.chain().focus().toggleOrderedList().run();
           }}
-          className={`rounded-xl border p-2 ${editor?.isActive('orderedList') ? 'bg-gray-100' : 'hover:bg-gray-100'}`}
+          className={`rounded-xl border p-2 ${editor?.isActive('orderedList') ? 'bg-gray-100 dark:bg-dark-third' : 'hover:bg-gray-100 dark:hover:bg-dark-third dark:bg-dark-third'}`}
           type="button"
         >
           <ListOrdered className="h-5 w-auto" />
@@ -101,7 +101,7 @@ export default function Toolbar({ editor, maxTextLength }: ComponentProps) {
             e.preventDefault();
             editor.chain().focus().toggleBlockquote().run();
           }}
-          className={`rounded-xl border p-2 ${editor?.isActive('blockquote') ? 'bg-gray-100' : 'hover:bg-gray-100'}`}
+          className={`rounded-xl border p-2 ${editor?.isActive('blockquote') ? 'bg-gray-100 dark:bg-dark-third' : 'hover:bg-gray-100 dark:hover:bg-dark-third dark:bg-dark-third'}`}
           type="button"
         >
           <Quote className="h-5 w-auto" />
@@ -111,7 +111,7 @@ export default function Toolbar({ editor, maxTextLength }: ComponentProps) {
             e.preventDefault();
             editor.chain().focus().setCode().run();
           }}
-          className={`rounded-xl border p-2 ${editor?.isActive('code') ? 'bg-gray-100' : 'hover:bg-gray-100'}`}
+          className={`rounded-xl border p-2 ${editor?.isActive('code') ? 'bg-gray-100 dark:bg-dark-third' : 'hover:bg-gray-100 dark:hover:bg-dark-third dark:bg-dark-third'}`}
           type="button"
         >
           <Code className="h-5 w-auto" />
@@ -121,7 +121,7 @@ export default function Toolbar({ editor, maxTextLength }: ComponentProps) {
             e.preventDefault();
             editor.chain().focus().undo().run();
           }}
-          className={`rounded-xl border p-2 ${editor?.isActive('undo') ? 'bg-gray-100' : 'hover:bg-gray-100'}`}
+          className={`rounded-xl border p-2 ${editor?.isActive('undo') ? 'bg-gray-100 dark:bg-dark-third' : 'hover:bg-gray-100 dark:hover:bg-dark-third dark:bg-dark-third'}`}
           type="button"
         >
           <Undo className="h-5 w-auto" />
@@ -131,14 +131,14 @@ export default function Toolbar({ editor, maxTextLength }: ComponentProps) {
             e.preventDefault();
             editor.chain().focus().redo().run();
           }}
-          className={`rounded-xl border p-2 ${editor?.isActive('redo') ? 'bg-gray-100' : 'hover:bg-gray-100'}`}
+          className={`rounded-xl border p-2 ${editor?.isActive('redo') ? 'bg-gray-100 dark:bg-dark-third' : 'hover:bg-gray-100 dark:hover:bg-dark-third dark:bg-dark-third'}`}
           type="button"
         >
           <Redo className="h-5 w-auto" />
         </button>
       </div>
       {maxTextLength && (
-        <span className="ml-auto text-sm text-gray-500">
+        <span className="ml-auto text-sm text-gray-500 dark:text-dark-txt-secondary">
           {currentTextLength} of {maxTextLength}
         </span>
       )}

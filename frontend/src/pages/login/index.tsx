@@ -84,7 +84,7 @@ export default function Page() {
   return (
     <div className="flex min-h-full flex-1 flex-col justify-center px-6 pt-12 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-sm">
-        <h2 className="mt-10 text-center text-2xl/9 font-bold tracking-tight text-gray-900">
+        <h2 className="mt-10 text-center text-2xl/9 font-bold tracking-tight text-gray-900 dark:text-dark-txt">
           Accede a tu cuenta
         </h2>
       </div>
@@ -109,17 +109,17 @@ export default function Page() {
         )}
 
         <div className="mt-10 space-y-2">
-          <p className="text-center text-sm/6 text-gray-500">
+          <p className="text-center text-sm/6 text-gray-500 dark:text-dark-txt-secondary">
             No tienes cuenta?{' '}
-            <Link href="/register" className="font-semibold text-indigo-600 hover:text-indigo-500">
+            <Link href="/register" className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
               Registrate
             </Link>
           </p>
-          <p className="text-center text-sm/6 text-gray-500">
+          <p className="text-center text-sm/6 text-gray-500 dark:text-dark-txt-secondary">
             Olvidaste tu contraseña?{' '}
             <Link
               href="/forgot-password"
-              className="font-semibold text-indigo-600 hover:text-indigo-500"
+              className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300"
             >
               Olvide mi contraseña
             </Link>

@@ -79,8 +79,8 @@ export default function Page() {
         <div className="">
           <div className="-ml-4 -mt-4 flex flex-wrap items-center justify-between sm:flex-nowrap">
             <div className="ml-4 mt-4">
-              <h3 className="text-base font-semibold text-gray-900">Change your password</h3>
-              <p className="mt-1 text-sm text-gray-500">Change your password.</p>
+              <h3 className="text-base font-semibold text-gray-900 dark:text-dark-txt">Change your password</h3>
+              <p className="mt-1 text-sm text-gray-500 dark:text-dark-txt-secondary">Change your password.</p>
             </div>
             <div className="ml-4 mt-4 shrink-0">
               <Button
@@ -97,9 +97,9 @@ export default function Page() {
           </div>
         </div>
 
-        <dl className="mt-6 space-y-6 divide-y divide-gray-100 border-t border-gray-200 text-sm/6">
+        <dl className="mt-6 space-y-6 divide-y divide-gray-100 dark:divide-dark-border border-t border-gray-200 dark:border-dark-border text-sm/6">
           <div className="pt-6 sm:flex">
-            <dt className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">
+            <dt className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">
               Current Password
             </dt>
             <dd className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
@@ -107,13 +107,13 @@ export default function Page() {
             </dd>
           </div>
           <div className="pt-6 sm:flex">
-            <dt className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">New Password</dt>
+            <dt className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">New Password</dt>
             <dd className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
               <EditPassword data={newPassword} setData={setNewPassword} />
             </dd>
           </div>
           <div className="pt-6 sm:flex">
-            <dt className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">
+            <dt className="font-medium text-gray-900 dark:text-dark-txt sm:w-64 sm:flex-none sm:pr-6">
               Repeat New Password
             </dt>
             <dd className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">

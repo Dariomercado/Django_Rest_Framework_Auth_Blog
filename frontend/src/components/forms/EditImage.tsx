@@ -120,8 +120,8 @@ export default function EditImage({
 
   const bannerStyle = (
     <div>
-      <span className="dark:text-dark-txt block text-sm font-bold text-gray-900">{title}</span>
-      <span className="dark:text-dark-txt-secondary mb-2 block text-sm text-gray-500">
+      <span className="dark:text-dark-txt block text-sm font-bold text-gray-900 dark:text-dark-txt">{title}</span>
+      <span className="dark:text-dark-txt-secondary mb-2 block text-sm text-gray-500 dark:text-dark-txt-secondary">
         {description}
       </span>
       <div className="w-full">
@@ -141,7 +141,7 @@ export default function EditImage({
         <ReactDropzone onDrop={handleDrop}>
           {({ getRootProps, getInputProps }) => (
             <div
-              className="form-control text-md dark:border-dark-border dark:bg-dark-second dark:text-dark-txt-secondary hover:dark:bg-dark-third m-0 block w-full flex-grow cursor-pointer rounded border-2 border-dashed border-gray-200 bg-white bg-clip-padding p-4 text-gray-700 transition ease-in-out hover:border-gray-300 hover:bg-gray-50 focus:border-blue-600 focus:bg-white focus:text-gray-700 focus:outline-none"
+              className="form-control text-md dark:border-dark-border dark:bg-dark-second dark:text-dark-txt-secondary hover:dark:bg-dark-third m-0 block w-full flex-grow cursor-pointer rounded border-2 border-dashed border-gray-200 dark:border-dark-border bg-white dark:bg-dark-second bg-clip-padding p-4 text-gray-700 dark:text-dark-txt-secondary transition ease-in-out hover:border-gray-300 dark:hover:border-dark-border hover:bg-gray-50 dark:hover:bg-dark-second dark:bg-dark-second focus:border-blue-600 focus:bg-white dark:focus:bg-dark-main dark:bg-dark-second focus:text-gray-700 dark:focus:text-dark-txt dark:text-dark-txt-secondary focus:outline-none"
               {...getRootProps()}
             >
               <input {...getInputProps()} />
@@ -162,8 +162,8 @@ export default function EditImage({
 
   const profileStyle = (
     <div>
-      <span className="dark:text-dark-txt block text-sm font-bold text-gray-900">{title}</span>
-      <span className="dark:text-dark-txt-secondary mb-2 block text-sm text-gray-500">
+      <span className="dark:text-dark-txt block text-sm font-bold text-gray-900 dark:text-dark-txt">{title}</span>
+      <span className="dark:text-dark-txt-secondary mb-2 block text-sm text-gray-500 dark:text-dark-txt-secondary">
         {description}
       </span>
       <div className="flex flex-col items-center gap-2 md:flex-row">
@@ -184,7 +184,7 @@ export default function EditImage({
           <ReactDropzone onDrop={handleDrop}>
             {({ getRootProps, getInputProps }) => (
               <div
-                className="form-control text-md dark:border-dark-border dark:bg-dark-second dark:text-dark-txt-secondary hover:dark:bg-dark-third m-0 block w-full flex-grow cursor-pointer rounded border-2 border-dashed border-gray-200 bg-white bg-clip-padding p-4 text-gray-700 transition ease-in-out hover:border-gray-300 hover:bg-gray-50 focus:border-blue-600 focus:bg-white focus:text-gray-700 focus:outline-none"
+                className="form-control text-md dark:border-dark-border dark:bg-dark-second dark:text-dark-txt-secondary hover:dark:bg-dark-third m-0 block w-full flex-grow cursor-pointer rounded border-2 border-dashed border-gray-200 dark:border-dark-border bg-white dark:bg-dark-second bg-clip-padding p-4 text-gray-700 dark:text-dark-txt-secondary transition ease-in-out hover:border-gray-300 dark:hover:border-dark-border hover:bg-gray-50 dark:hover:bg-dark-second dark:bg-dark-second focus:border-blue-600 focus:bg-white dark:focus:bg-dark-main dark:bg-dark-second focus:text-gray-700 dark:focus:text-dark-txt dark:text-dark-txt-secondary focus:outline-none"
                 {...getRootProps()}
               >
                 <input {...getInputProps()} />

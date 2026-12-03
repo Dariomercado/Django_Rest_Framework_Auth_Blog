@@ -11,16 +11,16 @@ interface ComponentProps {
 export default function FeaturedPostCard({ post }: ComponentProps) {
   return (
     <article className="mx-auto w-full max-w-2xl lg:mx-0 lg:max-w-lg">
-      <time dateTime={post?.updated_at} className="block text-sm/6 text-gray-600">
+      <time dateTime={post?.updated_at} className="block text-sm/6 text-gray-600 dark:text-dark-txt-secondary">
         {moment(post?.updated_at).fromNow()}
       </time>
       <h2
         id="featured-post"
-        className="mt-4 text-pretty text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl"
+        className="mt-4 text-pretty text-3xl font-semibold tracking-tight text-gray-900 dark:text-dark-txt sm:text-4xl"
       >
         {post?.title}
       </h2>
-      <p className="mt-4 text-lg/8 text-gray-600">{post?.description}</p>
+      <p className="mt-4 text-lg/8 text-gray-600 dark:text-dark-txt-secondary">{post?.description}</p>
       <div className="mt-4 flex flex-col justify-between gap-6 sm:mt-8 sm:flex-row-reverse sm:gap-8 lg:mt-4 lg:flex-col">
         <div className="flex">
           <Link
@@ -31,17 +31,17 @@ export default function FeaturedPostCard({ post }: ComponentProps) {
             Continue reading <span aria-hidden="true">&rarr;</span>
           </Link>
         </div>
-        <div className="flex lg:border-t lg:border-gray-900/10 lg:pt-8">
+        <div className="flex lg:border-t lg:border-gray-900/10 dark:lg:border-dark-border dark:border-dark-border lg:pt-8">
           <Link
             href={`/@/${post?.user?.username}`}
-            className="flex gap-x-2.5 text-sm/6 font-semibold text-gray-900"
+            className="flex gap-x-2.5 text-sm/6 font-semibold text-gray-900 dark:text-dark-txt"
           >
             <Image
               width={512}
               height={512}
               alt=""
               src={post?.user?.profile_picture?.url}
-              className="size-6 flex-none rounded-full bg-gray-50 object-cover"
+              className="size-6 flex-none rounded-full bg-gray-50 dark:bg-dark-second object-cover"
             />
             {authorDisplayName(post?.user)}
           </Link>

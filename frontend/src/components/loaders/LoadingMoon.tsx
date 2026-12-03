@@ -9,7 +9,10 @@ interface ComponentProps {
 export default function LoadingMoon({ color, size = 16 }: ComponentProps) {
   const isDarkMode = useIsDarkMode();
 
-  const loaderColor = color || isDarkMode ? '#000' : '#fff';
+  // Precedencia corregida: `a || b ? x : y` evaluaba siempre la rama falsa
+  // por la union con `isDarkMode`; el spinner negro quedaba invisible sobre
+  // el fondo oscuro. El color explicito del caller gana, si no, decide el tema.
+  const loaderColor = color || (isDarkMode ? '#fff' : '#000');
 
   return (
     <div className="flex h-full w-full items-center justify-center">

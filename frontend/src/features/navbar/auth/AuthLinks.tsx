@@ -33,16 +33,16 @@ export default function AuthLinks() {
 
         <MenuItems
           transition
-          className="absolute right-0 z-30 mt-2 w-56 origin-top-right divide-y divide-gray-100 rounded-md bg-white shadow-lg ring-1 ring-black/5 transition focus:outline-none data-[closed]:scale-95 data-[closed]:transform data-[closed]:opacity-0 data-[enter]:duration-100 data-[leave]:duration-75 data-[enter]:ease-out data-[leave]:ease-in"
+          className="absolute right-0 z-30 mt-2 w-56 origin-top-right divide-y divide-gray-100 dark:divide-dark-border dark:divide-dark-border rounded-md bg-white dark:bg-dark-second dark:bg-dark-second shadow-lg ring-1 ring-black/5 dark:ring-dark-border dark:ring-dark-border transition focus:outline-none data-[closed]:scale-95 data-[closed]:transform data-[closed]:opacity-0 data-[enter]:duration-100 data-[leave]:duration-75 data-[enter]:ease-out data-[leave]:ease-in"
         >
           <div className="px-4 py-3">
             <p className="text-sm">Signed in as:</p>
-            <p className="truncate text-sm font-medium text-gray-900">{user?.username}</p>
+            <p className="truncate text-sm font-medium text-gray-900 dark:text-dark-txt dark:text-dark-txt">{user?.username}</p>
           </div>
           <MenuItem>
             <a
               href={`/@/${user?.username}`}
-              className="block px-4 py-2 text-sm text-gray-700 data-[focus]:bg-gray-100 data-[focus]:text-gray-900 data-[focus]:outline-none"
+              className="block px-4 py-2 text-sm text-gray-700 dark:text-dark-txt-secondary dark:text-dark-txt-secondary data-[focus]:bg-gray-100 dark:data-[focus]:bg-dark-third dark:bg-dark-third dark:data-[focus]:bg-dark-third dark:bg-dark-third data-[focus]:text-gray-900 dark:data-[focus]:text-dark-txt dark:text-dark-txt dark:data-[focus]:text-dark-txt dark:text-dark-txt data-[focus]:outline-none"
             >
               Public Profile
             </a>
@@ -50,7 +50,7 @@ export default function AuthLinks() {
           <MenuItem>
             <Link
               href="/profile"
-              className="block px-4 py-2 text-sm text-gray-700 data-[focus]:bg-gray-100 data-[focus]:text-gray-900 data-[focus]:outline-none"
+              className="block px-4 py-2 text-sm text-gray-700 dark:text-dark-txt-secondary dark:text-dark-txt-secondary data-[focus]:bg-gray-100 dark:data-[focus]:bg-dark-third dark:bg-dark-third dark:data-[focus]:bg-dark-third dark:bg-dark-third data-[focus]:text-gray-900 dark:data-[focus]:text-dark-txt dark:text-dark-txt dark:data-[focus]:text-dark-txt dark:text-dark-txt data-[focus]:outline-none"
             >
               Account settings
             </Link>
@@ -59,7 +59,7 @@ export default function AuthLinks() {
             <button
               onClick={handleLogout}
               type="button"
-              className="block w-full px-4 py-2 text-left text-sm text-gray-700 data-[focus]:bg-gray-100 data-[focus]:text-gray-900 data-[focus]:outline-none"
+              className="block w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-dark-txt-secondary dark:text-dark-txt-secondary data-[focus]:bg-gray-100 dark:data-[focus]:bg-dark-third dark:bg-dark-third dark:data-[focus]:bg-dark-third dark:bg-dark-third data-[focus]:text-gray-900 dark:data-[focus]:text-dark-txt dark:text-dark-txt dark:data-[focus]:text-dark-txt dark:text-dark-txt data-[focus]:outline-none"
             >
               Sign out
             </button>

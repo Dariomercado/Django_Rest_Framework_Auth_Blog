@@ -56,7 +56,7 @@ export default function HeadingItem({ setHeadings, heading }: ComponentProps) {
       </div>
 
       {/* Add data-swapy-handle to the drag handle element */}
-      <button type="button" className="text-gray-500 hover:text-gray-700" data-swapy-handle>
+      <button type="button" className="text-gray-500 dark:text-dark-txt-secondary hover:text-gray-700 dark:hover:text-dark-txt dark:text-dark-txt-secondary" data-swapy-handle>
         <Bars3Icon className="h-5 w-5" />
       </button>
 

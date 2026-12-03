@@ -25,7 +25,7 @@ export default function HeadingsSec({ headings, setHeadings }: ComponentProps) {
       <div className="py-5">
         <div className="-mt-2 flex flex-wrap items-center justify-between sm:flex-nowrap">
           <div className="mt-2">
-            <h3 className="font-bold text-gray-900">Headings</h3>
+            <h3 className="font-bold text-gray-900 dark:text-dark-txt">Headings</h3>
           </div>
           <div className="mt-2 shrink-0">
             <button

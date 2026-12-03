@@ -98,13 +98,13 @@ export default function Footer() {
           <div className="grid grid-cols-2 gap-8 xl:col-span-2">
             <div className="md:grid md:grid-cols-2 md:gap-8">
               <div>
-                <h3 className="text-sm/6 font-semibold text-gray-900 dark:text-white">Solutions</h3>
+                <h3 className="text-sm/6 font-semibold text-gray-900 dark:text-dark-txt dark:text-dark-txt dark:text-white">Solutions</h3>
                 <ul className="mt-6 space-y-4">
                   {navigation.solutions.map((item) => (
                     <li key={item.name}>
                       <a
                         href={item.href}
-                        className="dark:text-dark-txt text-sm/6 text-gray-600 hover:text-gray-900"
+                        className="dark:text-dark-txt text-sm/6 text-gray-600 dark:text-dark-txt-secondary dark:text-dark-txt-secondary hover:text-gray-900 dark:hover:text-white dark:text-dark-txt dark:hover:text-white dark:text-dark-txt"
                       >
                         {item.name}
                       </a>
@@ -113,13 +113,13 @@ export default function Footer() {
                 </ul>
               </div>
               <div className="mt-10 md:mt-0">
-                <h3 className="text-sm/6 font-semibold text-gray-900 dark:text-white">Support</h3>
+                <h3 className="text-sm/6 font-semibold text-gray-900 dark:text-dark-txt dark:text-dark-txt dark:text-white">Support</h3>
                 <ul className="mt-6 space-y-4">
                   {navigation.support.map((item) => (
                     <li key={item.name}>
                       <a
                         href={item.href}
-                        className="dark:text-dark-txt text-sm/6 text-gray-600 hover:text-gray-900"
+                        className="dark:text-dark-txt text-sm/6 text-gray-600 dark:text-dark-txt-secondary dark:text-dark-txt-secondary hover:text-gray-900 dark:hover:text-white dark:text-dark-txt dark:hover:text-white dark:text-dark-txt"
                       >
                         {item.name}
                       </a>
@@ -130,13 +130,13 @@ export default function Footer() {
             </div>
             <div className="md:grid md:grid-cols-2 md:gap-8">
               <div>
-                <h3 className="text-sm/6 font-semibold text-gray-900 dark:text-white">Company</h3>
+                <h3 className="text-sm/6 font-semibold text-gray-900 dark:text-dark-txt dark:text-dark-txt dark:text-white">Company</h3>
                 <ul className="mt-6 space-y-4">
                   {navigation.company.map((item) => (
                     <li key={item.name}>
                       <a
                         href={item.href}
-                        className="dark:text-dark-txt text-sm/6 text-gray-600 hover:text-gray-900"
+                        className="dark:text-dark-txt text-sm/6 text-gray-600 dark:text-dark-txt-secondary dark:text-dark-txt-secondary hover:text-gray-900 dark:hover:text-white dark:text-dark-txt dark:hover:text-white dark:text-dark-txt"
                       >
                         {item.name}
                       </a>
@@ -145,13 +145,13 @@ export default function Footer() {
                 </ul>
               </div>
               <div className="mt-10 md:mt-0">
-                <h3 className="text-sm/6 font-semibold text-gray-900 dark:text-white">Legal</h3>
+                <h3 className="text-sm/6 font-semibold text-gray-900 dark:text-dark-txt dark:text-dark-txt dark:text-white">Legal</h3>
                 <ul className="mt-6 space-y-4">
                   {navigation.legal.map((item) => (
                     <li key={item.name}>
                       <a
                         href={item.href}
-                        className="dark:text-dark-txt text-sm/6 text-gray-600 hover:text-gray-900"
+                        className="dark:text-dark-txt text-sm/6 text-gray-600 dark:text-dark-txt-secondary dark:text-dark-txt-secondary hover:text-gray-900 dark:hover:text-white dark:text-dark-txt dark:hover:text-white dark:text-dark-txt"
                       >
                         {item.name}
                       </a>
@@ -162,30 +162,30 @@ export default function Footer() {
             </div>
           </div>
           <div className="mt-10 xl:mt-0">
-            <h3 className="text-sm/6 font-semibold text-gray-900 dark:text-white">
+            <h3 className="text-sm/6 font-semibold text-gray-900 dark:text-dark-txt dark:text-dark-txt dark:text-white">
               Subscribe to our newsletter
             </h3>
-            <p className="dark:text-dark-txt mt-2 text-sm/6 text-gray-600">
+            <p className="dark:text-dark-txt mt-2 text-sm/6 text-gray-600 dark:text-dark-txt-secondary dark:text-dark-txt-secondary">
               The latest news, articles, and resources, sent to your inbox weekly.
             </p>
             <EmailForm />
           </div>
         </div>
-        <div className="mt-16 border-t border-gray-900/10 pt-8 sm:mt-20 md:flex md:items-center md:justify-between lg:mt-24">
+        <div className="mt-16 border-t border-gray-900/10 dark:border-dark-border dark:border-dark-border pt-8 sm:mt-20 md:flex md:items-center md:justify-between lg:mt-24">
           <div className="flex gap-x-6 md:order-2">
             <DarkModeButton />
             {navigation.social.map((item) => (
               <a
                 key={item.name}
                 href={item.href}
-                className="dark:text-dark-txt dark:hover:text-dark-txt-secondary text-gray-600 hover:text-gray-800"
+                className="dark:text-dark-txt dark:hover:text-dark-txt-secondary text-gray-600 dark:text-dark-txt-secondary dark:text-dark-txt-secondary hover:text-gray-800 dark:text-dark-txt"
               >
                 <span className="sr-only">{item.name}</span>
                 <item.icon aria-hidden="true" className="size-6" />
               </a>
             ))}
           </div>
-          <p className="dark:text-dark-txt mt-8 text-sm/6 text-gray-600 md:order-1 md:mt-0">
+          <p className="dark:text-dark-txt mt-8 text-sm/6 text-gray-600 dark:text-dark-txt-secondary dark:text-dark-txt-secondary md:order-1 md:mt-0">
             &copy; 2024 Uridium Finance, S.A.C. All rights reserved.
           </p>
         </div>

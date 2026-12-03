@@ -47,7 +47,7 @@ export default function Like({ post }: ComponentProps) {
       <button
         onClick={handleLike}
         disabled={loading}
-        className={`flex items-center space-x-1 hover:text-blue-700 ${postLiked ? 'text-blue-700 hover:text-blue-900' : 'text-gray-700 hover:text-gray-900'}`}
+        className={`flex items-center space-x-1 hover:text-blue-700 ${postLiked ? 'text-blue-700 hover:text-blue-900' : 'text-gray-700 dark:text-dark-txt-secondary hover:text-gray-900 dark:hover:text-white dark:text-dark-txt'}`}
       >
         <HandThumbUpIcon className="h-5 w-5" />
       </button>

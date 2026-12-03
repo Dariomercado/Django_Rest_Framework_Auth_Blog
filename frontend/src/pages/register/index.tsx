@@ -61,7 +61,7 @@ export default function Page() {
   return (
     <div className="flex min-h-full flex-1 flex-col justify-center px-6 pt-12 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-sm">
-        <h2 className="mt-10 text-center text-2xl/9 font-bold tracking-tight text-gray-900">
+        <h2 className="mt-10 text-center text-2xl/9 font-bold tracking-tight text-gray-900 dark:text-dark-txt">
           Registrate y empieza ahora
         </h2>
       </div>
@@ -88,18 +88,18 @@ export default function Page() {
         </form>
 
         <div className="mt-10 space-y-2">
-          <p className="text-center text-sm/6 text-gray-500">
+          <p className="text-center text-sm/6 text-gray-500 dark:text-dark-txt-secondary">
             No te llego el correo de activacion?{' '}
             <Link
               href="/resend-activation"
-              className="font-semibold text-indigo-600 hover:text-indigo-500"
+              className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300"
             >
               Reenviar correo
             </Link>
           </p>
-          <p className="text-center text-sm/6 text-gray-500">
+          <p className="text-center text-sm/6 text-gray-500 dark:text-dark-txt-secondary">
             Ya tienes cuenta?{' '}
-            <Link href="/login" className="font-semibold text-indigo-600 hover:text-indigo-500">
+            <Link href="/login" className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
               Acceder
             </Link>
           </p>
